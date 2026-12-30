@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lattice Horizon · 地平线</title>
+<meta name="claude:search" content="Lattice Horizon（地平线）：Wooting 60HE v2 键盘静态灯效方案集，方案和准则与经典版 Lattice 3.6（光格）相同，分 R1 到 R8 几个版本。舞台上是夜里的一面墙和一把键盘，选中一套方案后，键盘的灯光照亮整面墙，方案名和一句话说明就写在光里；侧边栏是版本号、方案按钮，和每种颜色的小键盘、HEX 与键位，点一下即可复制。界面风格有沉浸和简洁两种。可以模拟大写锁定。也叫 RGB 键盘配色、键盘灯效预设。在电脑上可以下载成文件，用 Chrome 或 Edge 打开后点亮真键盘，再存进板载配置。">
+<style id="css">/* 一间屋子，一盏灯。上面是夜里的墙和桌子，只有键盘在发光；下面（或右边）是纸，只有墨和线。
+   “简洁”是另一种画法：没有灯光和夜色，整页是一张纸，颜色只在键盘上 */
+:root{color-scheme:light dark;
+--bg:light-dark(#faf9f5,#1a1a19);--fg:light-dark(#1f1e1c,#ecebe6);--mut:light-dark(#6f6e67,#a3a29c);--line:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.14));
+--card:light-dark(#f4f3ec,#232321);--fill:light-dark(#e8e6dc,#34342f);--edge:light-dark(#dddbd1,#3f3f3b); /* 控件的外框：底色比纸深一度，选中再深一度，边线最深 */
+--night:#0e0e0d;
+--ease:cubic-bezier(.22,.8,.24,1);
+--w:980px;--pad:24px;--head:162px;--hz:14px;--over:52px} /* 键盘最宽多少、左右留白、地平线离舞台内容顶端多远、离键盘多远、上面还有多高的墙 */
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable;overflow-anchor:none;-webkit-text-size-adjust:100%} /* 一直给滚动条留位置：它出现或消失时，整页不会左右挪。上面的暗门打开时，也不让浏览器自己把页面滚走 */
+@supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;-webkit-tap-highlight-color:transparent}
+h1,p,ol{margin:0;padding:0}
+button{font:inherit;font-size:13px;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
+button,.k{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:1.5px solid currentColor;outline-offset:3px}
+
+/* ---- 舞台 ---- */
+.stage{position:sticky;top:var(--pin,-9999px);z-index:2;overflow:hidden;color:var(--t1);background:var(--night);color-scheme:dark;
+--t1:#fff;--t2:rgba(255,255,255,.93);--t3:rgba(255,255,255,.7);--t4:rgba(255,255,255,.78);--rule:rgba(255,255,255,.18);--rule2:rgba(255,255,255,.34);--box:rgba(28,28,26,.8);--box2:rgba(52,52,48,.86);--box3:rgba(62,62,58,.86);--sel:rgba(255,255,255,.15);--full:#faf9f5;--full2:#e8e6dc;--full3:#dddbd1;--onfull:#141413;--warn:#ffa79c;transition:background-color .3s}
+[data-kb=b] .stage{background:var(--bg);color-scheme:light dark;
+--t1:var(--fg);--t2:var(--fg);--t3:var(--mut);--t4:var(--mut);--rule:var(--line);--rule2:color-mix(in srgb,var(--fg) 42%,transparent);--box:transparent;--box2:var(--card);--box3:var(--fill);--sel:var(--fill);--full:var(--fg);--full2:light-dark(#3a3935,#fff);--full3:light-dark(#55534d,#cfcec8);--onfull:var(--bg);--warn:light-dark(#b23b2a,#ffa79c)}
+.brand,.stage .door>*,.head,.foot{width:min(100% - 2*var(--pad),var(--w));margin-inline:auto}
+.brand{position:relative;z-index:1;padding:22px 0 8px;line-height:22px}
+.bb{display:block;padding:0;border:0;border-radius:3px;font-size:13px;line-height:22px;letter-spacing:.08em;white-space:nowrap;color:var(--t3);text-align:left;transition:color .2s}
+.scene{position:relative}
+#wall,#desk,#rim,#wire{position:absolute;left:0;width:100%;transition:opacity .3s}
+#wall{top:calc(-1*var(--over));height:calc(var(--over) + var(--head))}
+#desk{top:var(--head);height:calc(100% - var(--head))}
+#rim{top:calc(var(--head) - 2px);height:2px} /* 地平线：最细，也最亮 */
+#wire{bottom:0;height:2px} /* 点亮真键盘时，光从屏幕底边交出去 */
+.grain{position:absolute;inset:-900px 0 0;pointer-events:none;transition:opacity .3s} /* 一层很细的颗粒：让深色渐变不起条纹，看着像照片而不是色带 */
+
+/* 名字写在被键盘照亮的墙上，下沿沾着地平线的光 */
+.head{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;height:var(--head);padding-bottom:26px}
+.name{flex:1;min-width:0}
+h1{--fs:60px;position:relative;font-size:var(--fs);line-height:1.18;font-weight:500;text-wrap:balance}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){h1{color:transparent;background:linear-gradient(to top,color-mix(in srgb,var(--lit,#fff) 46%,#fff) 10%,#fff 66%);-webkit-background-clip:text;background-clip:text}}
+#ds span{display:inline-block}
+#ds{margin-top:6px;font-size:16px;line-height:26px;color:var(--t2)}
+.name.rise{-webkit-mask:linear-gradient(to top,#000 38%,transparent 62%) 0 0/100% 300% no-repeat;mask:linear-gradient(to top,#000 38%,transparent 62%) 0 0/100% 300% no-repeat}
+
+/* 舞台上的按钮：深色的框压在光上，只有“存入键盘”是实心的 */
+.acts{display:flex;flex:none;gap:8px;margin-bottom:-5px} /* 按钮比说明那行字高，往下沉 5 像素，按钮上的字和说明就在同一条线上 */
+.acts button{position:relative;height:36px;padding:0 14px;color:var(--t1);white-space:nowrap;border-radius:10px;border-color:var(--rule);background:var(--box);transition:background-color .16s,border-color .2s,color .2s,transform .16s var(--ease)}
+.acts [hidden]{display:none}
+.acts button:active:enabled{transform:scale(.97);background:var(--box3)}
+.acts .on{border-color:var(--t1)}
+#cb{min-width:calc(8em + 30px)} /* 键盘点亮时这里换成“存入键盘”，宽度不变，旁边的按钮不挪位 */
+#cb.save{color:var(--onfull);background:linear-gradient(var(--full),var(--full)) bottom/100% 100% no-repeat var(--box);border-color:var(--full);transition:background-size .5s var(--ease),border-color .3s,color .2s,transform .16s var(--ease)}
+#cb.save:active:enabled{background-image:linear-gradient(var(--full3),var(--full3))}
+.acts button:disabled{cursor:default}
+#lt:disabled{color:var(--t3)}
+#cb.save:disabled{color:var(--t1);background-size:100% 0;border-color:var(--rule2)} /* 存入中：实心的那层往下沉，像倒进下面的键盘里；存好了再升回来 */
+
+/* 键盘：两种外观共用的骨架。缝隙里是真正的灯光 */
+.plate{container-type:inline-size;position:relative;width:min(100% - 2*var(--pad),var(--w));margin:var(--hz) auto 0;padding:8px;border-radius:16px;background:#0a0a0a;transition:box-shadow .3s}
+.well{--rim:2px;--u:calc((100cqw - 2*var(--rim))/15);position:relative;padding:var(--rim);border-radius:9px;overflow:hidden;background:#000}
+.well canvas{position:absolute;inset:0;width:100%;height:100%}
+.row{position:relative;z-index:1;display:flex;height:var(--u)}
+.k{padding:calc(var(--u)*.058);cursor:pointer} /* 灯缝多宽：两种模式一样，切换时键帽不变大变小 */
+.c{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;font:500 max(12px,calc(var(--u)*.245))/1 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;letter-spacing:.02em;white-space:pre;color:#202024;border-radius:calc(var(--u)*.097);background:#171716;transition:color .38s var(--ease) var(--d,0s),background-color .3s,transform .16s var(--ease)}
+.c span{position:relative;transition:transform .16s var(--ease),opacity .18s}
+.c.sm{font-size:max(11px,calc(var(--u)*.205))}
+.k:active .c{transform:scale(.95)}
+#kb.pick .c:not(.hit) span{opacity:.3}
+
+/* A 沉浸：第一轮试用版的键帽。实色的裙边、微微隆起的顶面、一道细高光，边缘都是清楚的，没有一处模糊；灯光只在缝里，盖不到键帽上。
+   缝里不投阴影、四周不压暗角，灯光就能和“简洁”一样亮（tools/glow.py 量）。键帽的位置、大小、圆角都来自上面共用的骨架，这里只换材质 */
+[data-kb=a] .plate{background:linear-gradient(#1b1b1e,#0c0c0e);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(255,255,255,.04),0 1px 2px rgba(0,0,0,.5),0 18px 28px -14px rgba(0,0,0,.8)}
+[data-kb=a] .well::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2);pointer-events:none}
+[data-kb=a] .c{background:color-mix(in srgb,currentColor 16%,#0b0b0c);transition:color .38s var(--ease) var(--d,0s),transform .16s var(--ease)} /* 裙边沾一点这个键自己的颜色 */
+[data-kb=a] .c::before{content:"";position:absolute;inset:calc(var(--u)*.028) calc(var(--u)*.042) calc(var(--u)*.064);border-radius:calc(var(--u)*.072);background:linear-gradient(#232326,#1a1a1d 50%,#161618);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+[data-kb=a] .c span{text-shadow:0 0 .6em color-mix(in srgb,currentColor 30%,transparent)}
+
+/* 简洁：照正式版 3.6 的画法。每个键四周用它自己的纯色填满，边界清楚，不混色、不渐变 */
+[data-kb=b] .plate{background:#0d0d0f;box-shadow:inset 0 0 0 1px light-dark(transparent,rgba(255,255,255,.09))}
+/* 背景也跟着换成平面：墙、桌子、颗粒都收起来，名字和按钮换成纸上的墨色，按钮照正式版的浅边框 */
+[data-kb=b] :is(#wall,#desk,#rim,.grain){opacity:0}
+[data-kb=b] h1{color:inherit;background:none}
+/* 简洁里舞台和纸是同一种底色，用一条细线分开，位置就是沉浸里明暗的边界。手机上它在键盘那一段的下沿，往下滚时跟着键盘留在顶上 */
+[data-kb=b] .stage{box-shadow:0 1px 0 var(--line)}
+[data-kb=b] .well{background:#0d0d0f}
+[data-kb=b] .c{background:#17171a}
+.ring{position:absolute;inset:0;padding:1.5px;border-radius:16px;background:var(--ring);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;pointer-events:none;transition:opacity .5s}
+.ring.on{opacity:1} /* 存进去以后，光合成一圈，留在机身上 */
+.doubt .ring.on{opacity:.32} /* 没核对到：圈还在，但变淡 */
+
+/* 键盘下面一行：一颗取下来的键当指示灯，右边是界面风格的开关 */
+.foot{position:relative;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 0}
+.mini{--u:28px;--g:#8a8983;flex:none;width:var(--u);height:var(--u);padding:calc(var(--u)*.055);border-radius:calc(var(--u)*.16);background:#2b2b29;transition:background-color .3s}
+.mini .c{font-size:11px;letter-spacing:0;color:var(--g);transition:color .2s,background-color .3s}
+.mini .c span{display:grid;place-items:center}
+.mini .c span::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--i) center/18px no-repeat;mask:var(--i) center/18px no-repeat;
+--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Ccircle cx='9' cy='9' r='2.7' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3C/svg%3E")}
+.mini:not([data-s=off]):not([data-s=bad]){--g:var(--c);background:var(--c)} /* 和键盘、侧边栏一样，就是 HEX 本色 */
+.mini:is([data-s=lit],[data-s=on]) .c span::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Ccircle cx='9' cy='9' r='3.3'/%3E%3C/svg%3E")}
+.mini[data-s=turn] .c span::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Ccircle cx='9' cy='9' r='3.3' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3Cpath d='M9 5.7a3.3 3.3 0 0 1 0 6.6z'/%3E%3C/svg%3E")}
+.mini[data-s=busy] .c span::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Ccircle cx='4.6' cy='9' r='1.3'/%3E%3Ccircle cx='9' cy='9' r='1.3'/%3E%3Ccircle cx='13.4' cy='9' r='1.3'/%3E%3C/svg%3E")}
+.mini[data-s=ok] .c span::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.3l2.7 2.7 5.2-5.7' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.mini[data-s=back] .c span::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5.3 4.8v3h3M5.5 7.7a4.2 4.2 0 1 1-.5 3' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.mini[data-s=bad]{--g:#ff8375;background:#5b2520}
+.mini[data-s=bad] .c span::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 4.8v5' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='13' r='1.15'/%3E%3C/svg%3E")}
+.mini[data-s=ask]{--g:#b9b8b0!important;background:#3a3a37!important}
+.mini[data-s=ask] .c span::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M6.7 6.9a2.35 2.35 0 1 1 3.6 2c-.9.55-1.3 1-1.3 1.9' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='13.4' r='1.05'/%3E%3C/svg%3E")}
+.mini:is([data-s=key],[data-s=idle]) .c span::before{content:none}
+#tip{flex:1;min-width:0;font-size:13px;line-height:1.6;color:var(--t3)}
+#tip:is([data-s=lit],[data-s=ok],[data-s=back],[data-s=busy],[data-s=key]){color:var(--t1)}
+#tip[data-s=bad]{color:var(--warn)}
+#tip button{margin-left:12px;padding:0;border:0;border-radius:3px;color:var(--t1);text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}
+.ab{display:flex;flex:none;align-items:center;font-size:13px;color:var(--t3)}
+.ab button{position:relative;height:32px;padding:0 12px;color:var(--t3);border-color:var(--rule);transition:color .2s,background-color .2s}
+.ab button:first-of-type{border-radius:10px 0 0 10px;border-right:0}.ab button:last-of-type{border-radius:0 10px 10px 0}
+.ab [aria-pressed=true]{color:var(--t1);font-weight:600;background:var(--sel)}
+[data-kb=b] .ab button{border-color:var(--edge)}[data-kb=b] .ab [aria-pressed=false]{background:var(--card)} /* 和版本导航是同一种控件：底色、边线、选中的样子都一样 */
+
+/* 切换沉浸和简洁：旧画面盖在上面淡掉（.ghost），新画面在底下直接就位（.still） */
+.still,.still *,.still *::before,.still *::after{transition:none!important}
+.ghost{position:fixed;z-index:9;pointer-events:none}
+.ghost .stage{position:absolute!important;inset:0!important;height:100%;min-height:0!important;margin:0!important}
+
+/* 两扇暗门：高度和文字一起缓缓打开，合上以后不占地方，也读不到 */
+.door{position:relative;z-index:1;display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .22s var(--ease),opacity .14s,visibility 0s .22s}
+.door.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .3s var(--ease),opacity .26s .05s,visibility 0s}
+.door>*{min-height:0;overflow:hidden}
+#rules{font-size:13px;line-height:1.7;color:var(--t4);list-style:none}
+#rules li{position:relative;padding:3px 0 3px 20px}
+#rules li::before{content:counter(list-item);position:absolute;left:0;color:var(--t3)}
+#rules li:first-child{margin-top:4px}#rules li:last-child{margin-bottom:14px}
+
+/* ---- 纸 ---- */
+/* 电脑的窄窗口：图裱在纸上，四周留一圈白（--gut 是滚动条占掉的宽度） */
+@media (min-width:641px){:root{--mr:max(4px,16px - var(--gut,0px))}.stage{margin:16px var(--mr) 0 16px;border-radius:16px}[data-kb=b] .stage{box-shadow:inset 0 0 0 1px var(--line)}}
+.paper{position:relative;z-index:1;margin:0 var(--mr) 0 16px;padding:24px max(var(--pad),calc((100% - 16px - var(--mr) - var(--w))/2)) 40px} /* 和舞台里的内容左右对齐 */
+
+/* 版本号：一格一个并在一个框里，当前那格深一度；版本准则在框里往下展开 */
+.vbar{overflow:hidden;border:1px solid var(--edge);border-radius:10px;background:var(--card)}
+.vers{position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+.ver{position:relative;z-index:1;height:36px;padding:0;border:0;border-radius:0;box-shadow:inset 1px 0 0 var(--edge);color:var(--mut);transition:color .18s}
+.ver.lead{box-shadow:none}
+.ver.low{box-shadow:inset 1px 0 0 var(--edge),inset 0 1px 0 var(--edge)}.ver.low.lead{box-shadow:inset 0 1px 0 var(--edge)}
+.ver[aria-current]{color:var(--fg);font-weight:600}
+.ver:focus-visible{outline-offset:-5px;border-radius:9px}
+.thumb{position:absolute;left:0;top:0;width:calc(100%/var(--cols)*var(--s,1));height:calc(100%/var(--rows,1));background:var(--fill);transform:translate(calc(var(--x)*100%/var(--s,1)),calc(var(--y)*100%));transition:transform .32s var(--ease),width .32s var(--ease)}
+.boot .thumb,.boot .mini,.boot .mini *{transition:none}
+.vhint{font-size:13px;line-height:1.7;color:var(--fg)}
+.vhint span{display:block;padding:9px 14px 11px;border-top:1px solid var(--edge)}
+
+/* 侧边栏的网格：左右各一条边线，正中一条中线，中间平分成偶数格（--n，脚本按宽度定），格与格之间留 --g。
+   版本号占满一排；按钮一格一个，名字长的占两三格；小键盘占左半边，HEX 从中线右边起。换哪套都在这几条线上 */
+.paper{--g:8px;--n:6;--half:calc((100% - var(--g))/2);--two:calc((100% - (var(--n) - 1)*var(--g))*2/var(--n) + var(--g))} /* --two：两格宽 */
+/* 方案按钮：常态和选中态跟正式版一样，浅边框；选中时边框变深 */
+.list{margin-top:16px}
+.list.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--g);align-items:start} /* 一个版本分两组（R3.5）：左右各占半边 */
+.grp{margin:0 0 8px;font-size:12px;line-height:16px;color:var(--mut)}
+.tb{display:grid;grid-template-columns:repeat(var(--k,var(--n)),minmax(0,1fr));gap:8px var(--g)}
+.tb button{padding-inline:0;white-space:nowrap}
+.tb button{position:relative;transition:transform .16s var(--ease)}
+.tb button:active{transform:scale(.96)}
+.tb button.on{border-color:transparent}
+.tb button.on::before{content:"";position:absolute;inset:-1px;border:1.5px solid var(--fg);border-radius:8px;pointer-events:none} /* 选中的粗边叠在上面，不占位置：描完那一刻旁边的按钮一点都不挪 */
+.tb button.run{border-color:var(--line)}.tb button.run::before{opacity:0} /* 墨线还在描的时候先是常态，描过的地方才变深 */
+/* 已经存在板载里的那套：下沿一道小横杠，像 F、J 键上的定位点。它在哪个版本里，那个版本号上也有一道 */
+.kept{background:linear-gradient(var(--dot),var(--dot)) 50% calc(100% - 3px)/10px 2px no-repeat;--dot:color-mix(in srgb,var(--fg) 58%,transparent)}
+.ver.kept{background-position:50% calc(100% - 5px)}
+.doubt .kept{--dot:color-mix(in srgb,var(--fg) 22%,transparent)}
+.ink{position:absolute;overflow:visible;pointer-events:none;fill:none;stroke:var(--fg)}
+
+/* 颜色：每种颜色一把小键盘，亮着的就是它占的键。左边是图（哪些键），右边是 HEX（什么颜色）；HEX 的大写上沿和图的上沿齐平
+   排布随颜色多少变：one 1，few 2–3，some 4–7，many 8–15，lots 16–24，dense 25–61；.stack 是一两种颜色时的满宽大图 */
+.sw{display:grid;row-gap:28px;margin-top:28px}
+.s{position:relative;display:grid;grid-template-columns:var(--m,var(--half)) minmax(0,1fr);column-gap:var(--g);row-gap:10px;grid-template-rows:auto 1fr;align-items:start;width:100%;padding:0;text-align:left;border:0;border-radius:0}
+.map{display:block;grid-row:1/3;width:100%;border-radius:6px;background:#0e0e0d}
+.map{box-shadow:inset 0 0 0 1px light-dark(transparent,rgba(255,255,255,.09))} /* 深色时描一圈很浅的边，和大键盘的机身一样 */
+.map path:first-child{fill:#2a2a27}
+.chip{display:block;background:var(--c)}
+.hex,.keys{text-box:trim-both cap alphabetic} /* 只留大写字母那么高：对齐看的是墨迹，不是行框，换什么字体都准 */
+@supports not (text-box:trim-both cap alphabetic){.sw:not([data-d=dense]) .hex{margin:-3.3px 0 -5px}:is([data-d=one],[data-d=few],[data-d=some]) .keys{margin:-4px 0 -3.5px}} /* 老浏览器不认识上面那句，就按字号直接减 */
+.hex{grid-row:1;grid-column:2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:500;line-height:20px;white-space:nowrap}
+.keys{grid-row:2;grid-column:2;font-size:13px;line-height:17px;color:var(--mut);text-wrap:balance}
+.keys b{display:inline-block;font-weight:400} /* “左Shift”不拆成两行 */
+.s.now .keys{color:var(--fg)}
+.s.now .hex::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 2px 8px;border-radius:50%;background:var(--c)}
+.map .g,.chip{animation:glow .45s var(--ease) calc(var(--w) + 90ms) backwards} /* 换方案时一把接一把亮起来 */
+@keyframes glow{from{fill:#2a2a27;background-color:transparent}}
+/* “复制”：待在 HEX 那一行的末尾，跟右边线齐平。只变透明度，不占位置 */
+.cp{grid-row:1;grid-column:2;place-self:center end;height:0;display:flex;align-items:center;gap:5px;font-size:13px;line-height:20px;color:var(--mut);opacity:0;transition:opacity .16s;pointer-events:none}
+.cp::before{content:"";flex:none;width:13px;height:13px;background:currentColor;-webkit-mask:var(--i) center/13px no-repeat;mask:var(--i) center/13px no-repeat;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13' fill='none' stroke='%23000' stroke-width='1.2'%3E%3Crect x='4.1' y='4.1' width='8' height='8' rx='2'/%3E%3Cpath d='M2.6 8.9A1.9 1.9 0 0 1 .9 7V2.8A1.9 1.9 0 0 1 2.8.9H7a1.9 1.9 0 0 1 1.9 1.7' stroke-linecap='round'/%3E%3C/svg%3E")}
+.done .cp::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13'%3E%3Cpath d='M2 7l3 3 6-6.6' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.s:focus-visible .cp,.s.done .cp{opacity:1}
+.s.done .cp{color:var(--fg)}
+
+/* 一两种颜色：图占满整栏，键位和 HEX 写在图下面，HEX 仍在中线右边 */
+.stack .s{row-gap:12px;grid-template-rows:auto auto}
+.stack .map{grid-row:1;grid-column:1/-1;border-radius:8px}
+.stack :is(.hex,.cp,.keys){grid-row:2}.stack .keys{grid-column:1;max-height:1cap}.stack :is(.hex,.keys){align-self:baseline} /* 键位和 HEX 同一条基线；键位写不下时第二行往下挂，不撑开行距 */
+.stack .s:last-child .keys{max-height:none} /* 最后一组的第二行也算进高度，不伸到机身下沿外面 */
+
+/* 8–15 种：两栏，每栏的图占一格，HEX 从第二格起 */
+.sw[data-d=many]{--m:calc((100% - 2*var(--g))/3);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--g)}
+[data-d=many] .map{border-radius:3.5px}
+:is([data-d=many],[data-d=lots]) .hex{font-size:13px;line-height:18px}
+:is([data-d=many],[data-d=lots]) .keys{overflow:hidden;font-size:12px;line-height:16px;white-space:nowrap;text-overflow:ellipsis;text-box:normal;margin-block:-4px}
+:is([data-d=many],[data-d=lots]) .keys b{display:inline}
+:is([data-d=many],[data-d=lots]) .cp{font-size:0;gap:0}
+/* 16–24 种：三栏，小键盘换成占一格的色块 */
+.sw[data-d=lots]{--m:var(--half);grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--g)}
+[data-d=lots] .chip{grid-row:1/3;height:24px;border-radius:5px}
+[data-d=lots] .hex{font-size:12px}
+/* 再多：色格，一格一种颜色，按它在第几排键分成五段 */
+.sw[data-d=dense]{display:block}
+.band{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:var(--g)}
+.band .s{display:flex;align-items:center;gap:6px;min-width:0;height:26px;border-radius:5px}
+.band .chip{flex:none;width:14px;height:14px;border-radius:3.5px}
+.band .hex{font-size:12px;letter-spacing:-.01em}
+.band .hex::after{content:none!important}
+/* 字已经排满的地方，“复制”画在色块上：不遮 HEX，也不挪位 */
+:is([data-d=lots],.band) .cp{gap:0;position:absolute;grid-area:auto;place-self:auto;z-index:1;left:0;top:0;width:var(--cw,calc((100% - var(--g))/2));height:var(--ch,24px);justify-content:center;font-size:0;color:var(--on)!important}
+.band .cp{--cw:14px;--ch:14px;top:50%;transform:translateY(-50%)}.band .cp::before{width:11px;height:11px;margin:0;-webkit-mask-size:11px;mask-size:11px}
+.band .s::before{content:"";position:absolute;inset:0 2px 0 -5px;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--fg);opacity:0;transition:opacity .16s;pointer-events:none}
+.band .s.now::before{opacity:1}
+
+@media (hover:hover){
+.bb:hover{color:var(--t1)}
+.ver:hover{color:var(--fg)}
+.tb button:not(.on):hover{border-color:color-mix(in srgb,var(--fg) 42%,transparent)}
+.k:hover .c{background:#242427}
+[data-kb=a] .k:hover .c{background:color-mix(in srgb,currentColor 16%,#0b0b0c)}
+[data-kb=a] .k:hover .c::before{background:linear-gradient(#2d2d31,#232327 50%,#1e1e21)}
+.acts button:hover:enabled{background:var(--box2)}.acts button:not(.on):hover:enabled{border-color:var(--rule2)}
+#cb.save:hover:enabled{background-image:linear-gradient(var(--full2),var(--full2))}
+.ab button:hover{color:var(--t1)}
+#tip button:hover{text-decoration-color:currentColor}
+.s:hover .cp{opacity:1}
+}
+
+/* 窄窗口和平板：纸很宽，颜色分两栏，每栏里还是左图右字 */
+@media (min-width:641px) and (min-height:501px){.sw:is([data-d=one],[data-d=few],[data-d=some]){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--g)}.sw:is([data-d=one],[data-d=few],[data-d=some]){--m:calc((100% - (var(--n)/2 - 1)*var(--g))*4/var(--n) + var(--g))}.band{grid-template-columns:repeat(8,minmax(0,1fr))}}
+
+/* 电脑的宽窗口：像摊开的画册，左页是图，右页是文字，不用滚动 */
+@media (min-width:1000px) and (min-height:480px){
+:root{--pad:clamp(24px,2.8vw,40px);--w:min(1240px,calc((100svh - 330px)*3));--head:150px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(336px,29vw,470px)}
+.stage{align-self:start;position:sticky;top:0;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;margin:0;border-radius:0}
+.scene{margin-top:auto}
+.brand{padding-top:40px} /* 和右页的版本号对齐在同一条线上 */
+h1{--fs:clamp(40px,min(6vw,10svh),96px)}
+.foot{min-height:72px}
+.paper{--pp:clamp(24px,2.2vw,32px);margin:0;padding:32px max(12px,calc(var(--pp) - var(--gut,0px))) 40px var(--pp)} /* 右边的留白把滚动条占掉的那一条算进去，左右看着才一样宽 */
+/* 颜色区：第一张图的上沿对着名字的上沿，最后一组的下沿对着机身的下沿，中间均分（--kh、--kb、--mh 由脚本量）。换方案、换版本，这两条线都不动 */
+.paper{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;padding-bottom:0}
+[data-kb=b] .stage{box-shadow:none}[data-kb=b] .paper::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--line)} /* 从上到下一条竖线，页面再长也贯穿 */
+.list{margin-bottom:12px}
+.sw{--min:40px;display:flex;flex-direction:column;justify-content:space-between;flex:1 1 0;row-gap:0;margin:auto 0 var(--kb);min-height:calc(var(--r)*var(--min));max-height:var(--kh)}
+.sw:is([data-d=one],[data-d=few],[data-d=some]){--m:var(--half)}
+.s{flex:none}.map{width:min(100%,var(--mh,999px)*2.786)}
+.stack .map{width:100%}
+.pair{justify-content:flex-end;row-gap:var(--slot)} /* 大图都从机身下沿往上摆：三种颜色摆到名字上沿；两种正好和左边的键盘一样高，上沿对上沿、下沿对下沿，空出来的就是名字那一段 */
+.sw:is([data-d=many],[data-d=lots]){--min:35px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--r),auto);align-content:space-between}
+.sw[data-d=many]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sw[data-d=dense]{--min:15px;--dg:max(1px,(var(--kh) - var(--r)*14px)/(var(--r) + var(--b) - 2));display:flex;justify-content:flex-start;gap:calc(2*var(--dg))} /* 行距 --dg，段与段之间是两倍；首尾两行正好贴住上下两条线 */
+.band{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:14px;row-gap:var(--dg)}
+.band .s{height:14px}
+}
+
+@media (min-width:641px) and (max-width:700px){:root{--head:188px}} /* 两个按钮把说明挤成三行时，也留得下 */
+
+/* 手机竖屏：舞台铺满屏幕，键盘几乎贴边；往下滚时键盘和提示行留在顶上 */
+@media (max-width:640px){
+:root{--pad:20px;--head:158px;--hz:12px;--over:44px}
+.brand{padding:16px 0 6px}
+.bb{font-size:min(12px,(100vw - 40px - var(--gut,0px))/29);letter-spacing:.045em} /* 名字长，手机上收一点字距。写着最长的 R3.5 时，整行约 28 个字宽：388 以下的窄屏按宽度缩一点，总在一行里 */
+.head{padding-bottom:20px}
+h1{--fs:40px;line-height:1.2;max-width:calc(100% - 138px)}
+#ds{margin-top:4px;min-height:48px;font-size:15px;line-height:24px} /* 总留两行：说明长短不一，名字也不上下跳 */
+.head .acts{position:absolute;right:0;bottom:79px;margin:0} /* 跟名字同一行，靠右 */
+/* 电脑上把窗口缩得很窄时有两个按钮，和名字并排放不下：单独占一行 */
+:root:has(.head.lit){--head:204px}
+.head.lit{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px}.head.lit .name{flex:none;width:100%}.head.lit h1{max-width:none}.head.lit .acts{position:static}
+.acts button{height:34px;padding:0 11px}
+#cb{min-width:calc(8em + 24px)}
+.plate{width:calc(100% - 20px);padding:6px;border-radius:12px}.well{border-radius:7px}
+.c{font-size:calc(var(--u)*.42)}.c.sm{font-size:calc(var(--u)*.35);letter-spacing:0}
+.row .c [data-s]{font-size:0}.row .c [data-s]::after{content:attr(data-s);font-size:calc(var(--u)*.42)}
+.foot{min-height:52px;gap:10px;padding:6px 0}
+.ab button{padding:0 11px}
+.paper{margin:0;padding:16px 20px 40px}
+.ver{height:44px;font-size:14px}
+.sw{row-gap:22px;margin-top:26px}
+.sw:is([data-d=one],[data-d=few],[data-d=some]){--m:var(--two)} /* 手机上图占两格，HEX 对着第三个按钮的左边 */
+.k{padding:2px}.c{border-radius:3px}
+}
+
+/* 触屏：按钮外观不变，用透明层把可点范围补到 44 像素高 */
+@media (pointer:coarse),(max-width:640px){
+#tb .tb{row-gap:10px}
+.sw:not([data-d=dense]) .s::after{content:"";position:absolute;inset:-11px 0} /* 点哪儿都算：可点的范围补满行距 */
+.tb button::after,.acts button::after,.ab button::after,.bb::after{content:"";position:absolute}
+.tb button::after{inset:-6px -4px}
+.acts button::after{inset:-6px -4px}
+.ab button::after{inset:-7px 0}
+.bb{position:relative}.bb::after{inset:-14px -10px -8px}
+.ver{height:44px}
+/* 色格换成小色卡：上面色块，下面 HEX，每格 44 像素高，手指点得准 */
+.band{grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:var(--g);padding:8px 0}
+.band .s{flex-direction:column;justify-content:center;gap:3px;height:44px}
+.band .chip{width:100%;height:18px;border-radius:4px}
+.band .hex{font-size:11px;line-height:14px;text-box:normal}
+.band .s::before{inset:0 -3px}
+.band .cp{--cw:100%;--ch:18px;top:5px;transform:none}
+#tip button{position:relative}#tip button::after{content:"";position:absolute;inset:-12px -10px}
+}
+
+/* 手机横屏：同样是左图右文，整把键盘始终看得全 */
+@media (max-height:500px) and (min-width:641px) and (pointer:coarse){
+:root{--pad:16px;--head:84px;--hz:8px;--w:calc((100svh - 176px)*2.86)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 272px}
+.stage{align-self:start;position:sticky;top:0;display:flex;flex-direction:column;min-height:100svh;margin:0;border-radius:0}
+.scene{margin-top:auto}[data-kb=b] .stage{box-shadow:1px 0 0 var(--line)}
+.brand{padding:10px 0 2px}.bb{font-size:11px}.bb::after{inset:-10px -10px -14px}
+.head{padding-bottom:10px;gap:16px}.acts{margin:0}
+h1{--fs:28px}#ds{margin-top:0;font-size:13px;line-height:20px}
+.plate{padding:6px;border-radius:12px}
+.foot{min-height:44px;padding:4px 0}
+.paper{margin:0;padding:14px 16px 24px}.ver{font-size:12px}
+.sw{row-gap:18px;margin-top:20px}.sw:is([data-d=one],[data-d=few],[data-d=some]){--m:var(--two);grid-template-columns:none}
+.hex{font-size:15px}.keys{line-height:16px}
+.sw[data-d=lots]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.band{--n:4}
+}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main data-kb="a">
+<section class="stage" id="stage" aria-label="键盘预览">
+<p class="brand"><button class="bb" id="bb" aria-expanded="false" aria-controls="rules">LATTICE HORIZON · 地平线 · WOOTING 60HE V2<span id="bv"></span></button></p>
+<div class="door" id="rd"><ol id="rules">
+<li>所见即所填：设计稿里的 HEX 就是填进 Wootility 的值，不做任何换算。</li>
+<li>饱和但明亮：最弱通道不超过最强通道的 40%，最强通道不低于 160（R8 起以纯色为主，另可用一种冷白）。</li>
+<li>相邻不互补：相邻两键的颜色叠加后，最弱通道不超过最强通道的 50%（R3、R3.5 撞色版除外，R8 起放宽到 60%）。</li>
+<li>Caps 法则：Caps 关闭时的颜色通道比不超过 0.35，开大写时的白色才醒目。</li>
+</ol></div>
+<div class="scene" id="scene">
+<canvas id="wall" aria-hidden="true"></canvas><canvas id="desk" aria-hidden="true"></canvas><canvas id="rim" aria-hidden="true"></canvas><canvas id="wire" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
+<div class="head"><div class="name"><h1 id="nm"></h1><p id="ds"></p></div><div class="acts"><button id="lt" aria-pressed="false" hidden>点亮键盘：关</button><button id="dl" hidden>下载点亮版</button><button id="cb">模拟大写锁定：关</button></div></div>
+<div class="plate"><div id="kb"></div><i class="ring" id="ring" aria-hidden="true"></i></div>
+<div class="foot"><span class="mini" id="ico" aria-hidden="true"><span class="c"><span></span></span></span><p id="tip" role="status">点击任意键查看颜色</p><div class="ab" id="ab" role="group" aria-label="界面风格"><button data-k="a">沉浸</button><button data-k="b">简洁</button></div></div>
+</div>
+</section>
+<section class="paper" aria-label="方案和颜色"><div id="tb"></div><div class="sw" id="sw"></div></section>
+</main>
+<script>
+// 趁页面还没被改动，记下它的样式、骨架和代码：“下载点亮版”用它们拼出一份一模一样的文件
+const PAGE_SRC={css:document.getElementById("css").textContent,main:document.querySelector("main").outerHTML,js:document.currentScript.textContent};
+
+const SH={"1":"!","2":"@","3":"#","4":"$","5":"%","6":"^","7":"&","8":"*","9":"(","0":")","-":"_","=":"+","[":"{","]":"}","\\":"|",";":":","'":"\"",",":"<",".":">","/":"?"};
+const R=[
+[["Esc",1,"x"],["1",1,"n"],["2",1,"n"],["3",1,"n"],["4",1,"n"],["5",1,"n"],["6",1,"n"],["7",1,"n"],["8",1,"n"],["9",1,"n"],["0",1,"n"],["-",1,"p"],["=",1,"p"],["Bksp",2,"m"]],
+[["Tab",1.5,"m"],["Q",1],["W",1],["E",1],["R",1],["T",1],["Y",1],["U",1],["I",1],["O",1],["P",1],["[",1,"p"],["]",1,"p"],["\\",1.5,"p"]],
+[["Caps",1.75,"m"],["A",1],["S",1],["D",1],["F",1],["G",1],["H",1],["J",1],["K",1],["L",1],[";",1,"p"],["'",1,"p"],["Enter",2.25,"x"]],
+[["Shift",2.25,"m","左Shift"],["Z",1],["X",1],["C",1],["V",1],["B",1],["N",1],["M",1],[",",1,"p"],[".",1,"p"],["/",1,"p"],["Shift",2.75,"m","右Shift"]],
+[["Ctrl",1.25,"m","左Ctrl"],["Win",1.25,"m","左Win"],["Alt",1.25,"m","左Alt"],["",6.25,"x","空格"],["Alt",1.25,"m","右Alt"],["Win",1.25,"m","右Win"],["Fn",1.25,"m"],["Ctrl",1.25,"m","右Ctrl"]]];
+R.forEach((row,ri)=>{let x=0;row.forEach(k=>{k.cx=x+k[1]/2;x+=k[1];k.ri=ri;k.nm=k[3]||k[0]});[3.5,11.5].forEach(t=>{let b=0;row.forEach((k,i)=>{if(Math.abs(k.cx-t)<Math.abs(row[b].cx-t))b=i});if(ri<4)row[b].tw=1})});
+const KEYS=R.flat();
+const ramp=(a,t)=>a[Math.max(0,Math.min(a.length-1,Math.floor(t*a.length)))];
+const isMod=k=>k[2]==="m"||k[2]==="x";
+const B="R1",C="R2",D="R3",E="R4",F="R3.5 · Rapid",G="R3.5 · CS2",V="R5";
+const ring=k=>{const row=R[k.ri],i=row.indexOf(k);return Math.min(k.ri,4-k.ri,i,row.length-1-i,2)};
+const oval=k=>Math.hypot((k.cx-7.5)/7.5,(k.ri-2)/2.5);
+const RP=["W","A","S","D","左Ctrl"],CS=["1","2","3","4","Q","W","E","R","A","S","D","F","Z","X","C"];
+const HINT={R8:"纯色：颜色拉到最纯，好看靠搭配和分区。",R7:"叠光：只选两束光，其余的颜色都由它们按比例相加得出。",R6:"无题：纪念 3.0 定型，不设共同主题，每套只管把自己的点子讲好。",R5:"宝石：一块宝石一套，颜色透亮，按它的色带分区。",R4:"莫兰迪：配色清新柔和，色块整齐，重在颜色。",[F]:"板载撞色：分区不变，撞得更大胆。",[G]:"板载撞色：分区不变，撞得更大胆。",R3:"撞色：两种当季流行色成块相撞，构图一眼看懂。",R2:"极简：最多三种颜色，只留一个构图想法。",R1:"定型：意象先行，颜色饱和而明亮。"};
+const T=[
+{g:"R8",id:"orbital-sunrise",n:"轨道日出",d:"从空间站看日出：大气薄成一道白弧，底下烧着橙和金，外面是太空的蓝。",f:k=>["#003FFF","#F7FFFF","#FFC700","#FF4300"][["00000000000000","11111111000000","2222222111000","333332222110","33332210"][k.ri][R[k.ri].indexOf(k)]]},
+{g:"R8",id:"syntax",n:"代码高亮",d:"字母是正文的白，数字是金，符号是青，修饰键是关键字的紫。",f:k=>k.nm==="空格"?"#F7FFFF":isMod(k)?"#9F00FF":k[2]==="n"?"#FFD700":k[2]==="p"?"#00E3FF":"#F7FFFF"},
+{g:"R8",id:"thermal",n:"热成像",d:"刚打完一局，热成像里 WASD 还烫着，越往右越凉。",f:k=>["#FFE700","#FF7700","#FF006F","#CF00FF","#7F00FF","#003FFF"][["32112333444555","21012333445555","1000123344455","111123344455","12224555"][k.ri][R[k.ri].indexOf(k)]]},
+{g:"R8",id:"turquoise",n:"藏饰",d:"一大块绿松石，两侧镶红珊瑚，底下垂一排蜜蜡。",f:k=>k.ri===4&&!k.nm.endsWith("Ctrl")?"#FFAF00":isMod(k)||k.nm==="\\"?"#FF4300":"#00FFBF"},
+{g:"R8",id:"ginkgo",n:"银杏",d:"一把银杏叶从空格键张开：叶柄还绿着，扇边已经金黄。",f:k=>["#FF9F00","#FFCF00","#EFFF00","#9FFF00","#00FF5F"][["00000000000000","01112222211110","0122233322210","123334433321","12343211"][k.ri][R[k.ri].indexOf(k)]]},
+{g:"R8",id:"us-open",n:"美网",d:"蓝色内场，绿色外场，空格是白色底线，黄绿的球压在发球线正中的 T 点。",f:k=>k.nm==="空格"?"#F7FFFF":k.nm==="T"?"#DFFF00":isMod(k)||k.nm==="\\"?"#00FF5F":"#00AFFF"},
+{g:"R8",id:"crevasse",n:"冰缝",d:"光从冰面的裂缝照进来，两边的冰一层层沉进蓝。",f:k=>["#003FFF","#0097FF","#00E3FF","#F7FFFF"][["01112233221110","01112232211100","0111223221110","011223322110","01232100"][k.ri][R[k.ri].indexOf(k)]]},
+{g:"R7",id:"mushan",n:"暮山",d:"烟光凝而暮山紫：两侧是靛蓝的山，山口漏进粉色晚霞，叠出层层的紫。",f:k=>["#F74FBF","#EF67FF","#BF63FF","#975FFF","#575BFF"][Math.max(0,Math.min(4,Math.round(k.ri+.3+1.3*Math.cos(k.cx*.44))))]},
+{g:"R7",id:"milkyway",n:"银河",d:"一条水青色的光斜跨夜空，向两边一层层沉进靛蓝。",f:k=>["#47E3F7","#4FCBFF","#57A3FF","#5F7FFF","#6757F7"][Math.min(4,Math.floor(Math.abs(k.ri-2-1.7*Math.cos(k.cx*.2094+.15))*1.25+.2))]},
+{g:"R7",id:"hexagon",n:"六角",d:"左边薄荷，右边晴蓝，两束光在中间凝成六边形的冰，越往里越亮。",f:k=>["H","G","J","Y","U","B","N"].includes(k.nm)?"#5FFFFF":["6","7","8","T","I","F","K","V","M","空格"].includes(k.nm)?"#5FE3FF":k.cx<7.5?"#47EBB7":"#5F97FF"},
+{g:"R7",id:"glade",n:"林隙",d:"阳光从树冠的缝里漏下来，越往下铺得越开，两边是翠绿的林荫。",f:k=>["#FFEB3F","#DFF34F","#97E357","#4FD76F","#2FBB67"][Math.max(0,Math.min(4,Math.floor((Math.abs(k.cx-9.4+.45*k.ri)+.2-.72*k.ri)/1.5+.95)))]},
+{g:"R7",id:"tangerine",n:"橘绿",d:"最是橙黄橘绿时：左边是橙，右边是绿，中间的黄由它们相加而来。",f:k=>{const s=k.cx-.5*k.ri;return ["#FF8327","#FFBF2F","#FFE32F","#F7FF2F","#97E327"][(s>=2.2)+(s>=5)+(s>=9)+(s>=11.3)]}},
+{g:"R7",id:"lamp",n:"台灯",d:"左手边点一盏梨黄的灯，照进玫瑰色的房间，光一圈圈化成杏色。",f:k=>["#DFE32F","#FFC74F","#FFA75F","#FF8B67","#FF577F"][Math.min(4,Math.floor(Math.hypot((k.cx-4.6)*.8,(k.ri-2)*1.35)/1.45+.1))]},
+{g:"R6",id:"papertape",n:"纸带",d:"五排键当作老式电传纸带的五行孔，从左到右打出 LATTICE 七个字母。",f:k=>["01001","11000","00001","00001","01100","01110","10000"][k.nm==="空格"?2:Math.floor(k.cx/15*7)][k.ri]==="1"?"#FFD317":"#27E377"},
+{g:"R6",id:"cat",n:"猫来过",d:"凌晨三点，猫踩着键盘走过去，留下五个粉色的爪印。",f:k=>["S","D","X","5","6","T","H","J","N","9","0","O",";","'","/"].includes(k.nm)?"#FF5BB7":"#7743FF"},
+{g:"R6",id:"piano",n:"琴键",d:"音乐软件里用电脑键盘弹琴的键位：中排是白键，上一排是黑键，A 就是 Do。",f:k=>k.ri===2&&!isMod(k)?"#2FEBE7":["W","E","T","Y","U","O","P"].includes(k.nm)?"#B753FF":"#2F5FFF"},
+{g:"R6",id:"fault",n:"断层",d:"一层层水平的岩层，被一条断层切开，左半边整体抬高了两层。",f:k=>["#2FD3F7","#2FEBCF","#47EB87","#97F347","#E7F32F","#FFD31F","#FFA32F"][k.cx-.5*k.ri<8?k.ri+2:k.ri]},
+{g:"R6",id:"dna",n:"碱基",d:"写出生命的 DNA 只要四个键：A 配 T 是蓝，C 配 G 是绿，底下是海。",f:k=>k.nm==="A"||k.nm==="T"?"#4747FF":k.nm==="C"||k.nm==="G"?"#5FF357":"#1FD3FF"},
+{g:"R6",id:"horizon",n:"天际",d:"上面是粉色的天，下面是金色的光，中排是两者相遇时烧出的橙。",f:k=>["#FF478F","#FF478F","#FF8F57","#FFD717","#FFD717"][k.ri]},
+{g:"R6",id:"opus",n:"Op. 3.6",d:"Opus 就是“作品”：一道渐强记号从深夜的紫张开，经陶土橙亮到晨光。",f:k=>["#674BDF","#A74BC7","#CF53A7","#EF5F77","#FF7357","#FFA347","#FFD32F"][Math.max(0,Math.min(6,Math.floor((k.cx-.4)*.549-.95*Math.abs(k.ri-2))))]},
+{g:V,id:"paraiba",n:"帕拉伊巴",d:"电光青绿的碧玺：台面最亮，向外一层层沉成蓝。",f:k=>{const e=oval(k);return e<.42?"#57FFD7":e<.75?"#2FEBF7":"#377BFF"}},
+{g:V,id:"watermelon",n:"西瓜碧玺",d:"切开的西瓜碧玺：粉色的芯落在中排，一圈青柠，外圈是绿皮。",f:k=>["#2FDF6F","#BFFF3F","#FF4F97"][ring(k)]},
+{g:V,id:"ametrine",n:"紫黄晶",d:"一块晶体两种颜色：左半紫水晶，右半黄水晶，交界处一道玫瑰色。",f:k=>{const s=k.cx-.5*k.ri;return k.nm==="空格"||(s>=6.6&&s<7.8)?"#FF5BB7":s<6.6?"#9F4BFF":"#FFD31F"}},
+{g:V,id:"labradorite",n:"拉长石",d:"转动拉长石时的晕彩：蓝、青、绿、青柠、金，一列列扫过去。",f:k=>["#3F8FFF","#2FCFF7","#3FF3A7","#B7F33F","#FFCB2F"][Math.max(0,Math.min(4,Math.floor((k.cx-.5*k.ri+1)/2.9)))]},
+{g:V,id:"tanzanite",n:"坦桑石",d:"坦桑石的三色性：台面透出紫红的光，往外一层层沉成蓝紫。",f:k=>{const e=oval(k);return e<.42?"#C75FFF":e<.75?"#9753FF":"#5F5BFF"}},
+{g:V,id:"padparadscha",n:"帕帕拉恰",d:"帕帕拉恰在僧伽罗语里是莲花的颜色：落日杏一排排化成莲花粉。",f:k=>["#FF8757","#FF6F5F","#FF5B77","#FF5B97","#FF5BAF"][k.ri]},
+{g:E,id:"seasalt",n:"海盐",d:"雾蓝到薄荷，自上而下一排一色，像海边被盐雾洗过的天和水。",f:k=>["#5FA3EF","#5FBFEF","#4FD3E7","#5FE7D7","#5FE3BF"][k.ri]},
+{g:E,id:"grape",n:"青提",d:"开心果绿一列列过渡到薄荷，像一串由黄转青的提子。",f:k=>["#9FD74F","#7FD757","#57D77F","#57DBAF"][Math.max(0,Math.min(3,Math.floor((k.cx-.5*k.ri+1)/3.6)))]},
+{g:E,id:"oatlatte",n:"燕麦",d:"燕麦拿铁的三层：奶油色的数字排，燕麦色的字母区，焦糖色的底排。",f:k=>k.ri===0?"#E7D35F":k.ri===4?"#E7935F":"#EFB357"},
+{g:E,id:"peach",n:"蜜桃",d:"蜜桃色的字母区，顶上一排樱粉，外圈修饰键是一圈杏色。",f:k=>isMod(k)?"#EF9F57":k.ri===0?"#E75B6F":"#EF835F"},
+{g:E,id:"taro",n:"香芋",d:"香芋紫做底，上下两排退成薰衣草，中排泛一点丁香紫。",f:k=>["#7F5FF7","#A75FEF","#BF53EF","#A75FEF","#7F5FF7"][k.ri]},
+{g:E,id:"hydrangea",n:"绣球",d:"一簇绣球从左手的雾蓝，慢慢开到右手的香芋紫。",f:k=>["#57A3EF","#5F7FF7","#775FF7","#A75FEF"][Math.max(0,Math.min(3,Math.floor((k.cx-.5*k.ri+1)/3.6)))]},
+{g:E,id:"matcha",n:"抹茶",d:"一勺抹茶化进牛奶：顶排最浓，往下一排排淡成奶黄。",f:k=>["#7FD757","#A7D757","#C7D74F","#DFC75F","#F7BF5F"][k.ri]},
+{g:E,id:"dusk",n:"晚霞",d:"晴蓝一排排沉成雾紫，底排是最后一抹晚霞粉。",f:k=>["#5FAFEF","#5F9BEF","#5783F7","#A75BE7","#E75B97"][k.ri]},
+{g:E,id:"aurora",n:"极光",d:"极光从左手的薄荷绿，一列列流向右手的蓝紫。",f:k=>["#57EB9F","#57D7CF","#5FBFEF","#5F9BF7","#5F6FEF"][Math.max(0,Math.min(4,Math.floor((k.cx-.5*k.ri+1)/2.9)))]},
+{g:F,id:"klein",n:"克莱因",d:"整块克莱因蓝，WASD 和左 Ctrl 贴上五片金箔。",f:k=>RP.includes(k.nm)?"#FFCF1F":"#2743FF"},
+{g:F,id:"cone",n:"路锥",d:"猎人绿的键盘上立着五只路锥橙，取自 2026 秋冬秀场。",f:k=>RP.includes(k.nm)?"#FF6717":"#1FBF67"},
+{g:F,id:"mustard",n:"芥末",d:"芥末黄铺底，WASD 和左 Ctrl 跳成亮粉。",f:k=>RP.includes(k.nm)?"#FF3397":"#FFDB0F"},
+{g:F,id:"crimson",n:"绯红",d:"长春花蓝的底，五个键是绯红：意外地合拍。",f:k=>RP.includes(k.nm)?"#FF2757":"#5F6BFF"},
+{g:F,id:"coty",n:"年度色",d:"Pantone 的水色铺底，WASD 沉成 WGSN 的夜光蓝：两家的 2027 年度色。",f:k=>RP.includes(k.nm)?"#2F4FFF":"#37F3DF"},
+{g:F,id:"poppink",n:"波普粉",d:"WGSN 2027 春夏的波普粉铺满整块，WASD 和左 Ctrl 是一抹果冻薄荷。",f:k=>RP.includes(k.nm)?"#3FFFB7":"#FF4BAF"},
+{g:F,id:"limeviolet",n:"青柠紫",d:"整块青柠绿，WASD 和左 Ctrl 点上紫罗兰：把紫电的配色反过来用。",f:k=>RP.includes(k.nm)?"#8F3FFF":"#A7FF47"},
+{g:F,id:"soda",n:"汽水",d:"橘子汽水铺满整块，WASD 和左 Ctrl 换成葡萄味。",f:k=>RP.includes(k.nm)?"#A753FF":"#FF871F"},
+{g:G,id:"volt",n:"紫电",d:"紫罗兰的键盘，左手一整块荧光黄绿：一黄三紫，正合伊顿的面积比例。",f:k=>CS.includes(k.nm)?"#DFFF2F":"#8737FF"},
+{g:G,id:"mintgold",n:"薄荷金",d:"薄荷绿铺底，左手一块金，取自 2026 秋冬秀场。",f:k=>CS.includes(k.nm)?"#FFD71F":"#2FDF97"},
+{g:G,id:"royal",n:"宝蓝",d:"宝蓝配一块梅子紫：同是冷色，靠明暗撞开。",f:k=>CS.includes(k.nm)?"#F747D7":"#2F5FFF"},
+{g:G,id:"zhuzi",n:"朱紫",d:"淡紫铺底，左手一整块朱红，红紫相撞。",f:k=>CS.includes(k.nm)?"#FF3F27":"#9F4FFF"},
+{g:G,id:"pinkwall",n:"粉墙",d:"巴拉甘式的墨西哥粉墙，左手一块万寿菊橙。",f:k=>CS.includes(k.nm)?"#FFAB1F":"#FF3F97"},
+{g:G,id:"grapefruit",n:"西柚",d:"西柚色铺底，左手一整块薄荷：一杯西柚薄荷苏打。",f:k=>CS.includes(k.nm)?"#3FFFB7":"#FF6B3F"},
+{g:G,id:"pitaya",n:"火龙果",d:"火龙果的两种颜色：整块鳞片绿，左手一整块果皮粉。",f:k=>CS.includes(k.nm)?"#FF53CF":"#A7FF47"},
+{g:D,id:"signal",n:"信号",d:"发光蓝的键盘上，一道能量橙横穿中排。",f:k=>k.ri===2?"#FF6B1F":"#2F4BFF"},
+{g:D,id:"pool",n:"泳池",d:"粉色的池砖，围着一池水色的池水。",f:k=>{const row=R[k.ri];return(k.ri===0||k.ri===4||k===row[0]||k===row[row.length-1])?"#FF3FA7":"#2FE3D7"}},
+{g:D,id:"sash",n:"绶带",d:"一条粉色绶带，顺着键位本身的错位斜度，斜挂在草地绿上。",f:k=>{const s=k.cx-k.ri*0.5;return(k.ri<4&&s>=5&&s<7)?"#FF3FA7":"#47D357"}},
+{g:D,id:"movement",n:"身法",d:"移动、静步、下蹲、跳跃：七个身法键是玉米黄，其余是淡紫。",f:k=>["W","A","S","D","左Shift","左Ctrl","空格"].includes(k.nm)?"#FFC31F":"#9753FF"},
+{g:D,id:"send2027",n:"Send · 2027",d:"整块键盘换成 2027 年的水色，Enter 依旧是那颗陶土色的发送键。",f:k=>k.nm==="Enter"?"#EF6B3F":"#2FE3D7"},
+{g:D,id:"hands",n:"左右手",d:"左手负责的键是能量橙，右手负责的是淡紫，分界线就是盲打的分工线。",f:k=>["Esc","1","2","3","4","5","Tab","Q","W","E","R","T","Caps","A","S","D","F","G","左Shift","Z","X","C","V","B","左Ctrl","左Win","左Alt"].includes(k.nm)?"#FF6B1F":"#9753FF"},
+{g:C,id:"peacock",n:"孔雀翎",d:"一只孔雀羽眼落在 J 键上，结构色在光格里一圈圈流转。",f:k=>{if(k.nm==="空格")return"#A7E337";const d=Math.hypot(k.cx-8.25,(k.ri-2)*1.5);if(d<0.6)return"#3743FF";if(d<2.0)return"#1FBBE7";if(d<3.4)return"#2FDB97";if(d<4.9)return"#A7E337";return isMod(k)?"#CF6B27":"#EF932F"}},
+{g:C,id:"persimmon",n:"柿",d:"一整面柿子橙，只在左上角留一片青绿的柿蒂。",f:k=>k.nm==="Esc"?"#5FC347":isMod(k)?"#DF4B1F":"#FF6B2F"},
+{g:C,id:"wisteria",n:"紫藤",d:"从深紫到兰花色，一排一排垂下来。",f:k=>["#5F3BFF","#7F3BFF","#9F4BF7","#BF4BE7","#DF4BCF"][k.ri]},
+{g:C,id:"square",n:"致敬方形",d:"致敬阿尔伯斯的方形系列：三层嵌套的红，内框微微下沉。",f:k=>{const inner=(k.ri===2||k.ri===3)&&k.cx>=5&&k.cx<=10.5,mid=k.ri>=1&&k.cx>=2.4&&k.cx<=12.6;return inner?"#FF8B3F":mid?"#EF3B3F":"#B71B4F"}},
+{g:C,id:"citrus",n:"柠檬与青柠",d:"一条斜线，把键盘切成柠檬黄与青柠绿。",f:k=>(k.cx+k.ri*1.2)<9?"#FFD327":"#5FD347"},
+{g:B,id:"hso",n:"Haiku · Sonnet · Opus",d:"三种体量，三层暖色，越往下越沉稳。",f:k=>k.ri===0?"#FFC367":k.ri<3?"#FF9B3F":"#EF633F"},
+{g:B,id:"send",n:"Send",d:"整块键盘是温暖的中性色，只有 Enter 是陶土色的发送键。",f:k=>k.nm==="Enter"?"#FF5B2F":k.nm==="Caps"?"#D7733F":isMod(k)?"#E78B47":"#FFB367"},
+{g:B,id:"magnet",n:"磁极",d:"霍尔效应键盘的磁场：N 极冷蓝，S 极暖红，场线是弯的。",f:k=>{const a=Math.hypot(k.cx-1.2,(k.ri-2.6)*1.3),b=Math.hypot(k.cx-14,(k.ri-1.4)*1.3);return ramp(["#3F6BFF","#6F5BFF","#9F4BF7","#E74B9F","#FF4B3F"],a/(a+b))}},
+{g:B,id:"topo",n:"等高线",d:"分层设色的地形图，峰顶是日照金山。",f:k=>{const d=Math.hypot(k.cx-6.8,(k.ri-1.6)*1.3);return d<1.2?"#FFD347":d<2.8?"#FF9B3F":d<4.3?"#AFE33F":d<5.8?"#3FDB6F":"#3F8BFF"}},
+{g:B,id:"rubric",n:"朱批",d:"手抄本的朱红标点，Caps 是一枚红色的首字母。",f:k=>k.nm==="Caps"||k[2]==="p"?"#FF3B2F":k[2]==="n"?"#EFA327":k[2]?"#C7733F":"#FFBB5F"},
+{g:B,id:"darkroom",n:"暗房",d:"安全灯下的红，Enter 是唯一的琥珀色：显影中。",f:k=>k.nm==="Enter"?"#FFA327":isMod(k)?"#C7231F":"#FF3B2F"},
+{g:B,id:"dunhuang",n:"敦煌",d:"石青、石绿、土红、金，四块壁画，赭石收边。",f:k=>k.ri===4?"#EF732F":k.ri<2?(k.cx<7.5?"#2F5BFF":"#2FCB97"):(k.cx<7.5?"#EF2B2F":"#FFB327")},
+{g:B,id:"goldengate",n:"Golden Gate",d:"国际橙的桥塔与主缆，上方是暮色，下方是海湾。",f:k=>{if(k.ri===4)return"#2F4BDF";if(k.tw)return"#FF3B1F";const a=Math.abs(k.cx-7.5),y=a<=4?2*(1-(a/4)**2):(a-4)*.75;return Math.abs(k.ri-y)<.7?"#FF3B1F":k.ri<y?"#5F5BFF":"#2F4BDF"}},
+{g:B,id:"ultramarine",n:"群青",d:"一种蓝的深浅，F、J 两点兰紫。",f:k=>["F","J"].includes(k.nm)?"#E74BE7":isMod(k)||k.ri===0?"#2F43E7":"#3F6BFF"},
+{g:B,id:"verdigris",n:"铜绿",d:"铜锈的绿，被一圈新铜的橙框住。",f:k=>isMod(k)?"#EF732F":k.ri===0?"#3FC35F":"#4FDB6F"},
+{g:B,id:"rouge",n:"胭脂",d:"玫瑰色的三层深浅，Esc 与 Enter 是两点腮红。",f:k=>k.nm==="Enter"||k.nm==="Esc"?"#FF8B57":isMod(k)?"#C72B5F":k.ri===0?"#E74B77":"#FF5B87"},
+{g:B,id:"moss",n:"苔与灯",d:"雨后的苔藓，Enter 是林间唯一的一盏灯。",f:k=>k.nm==="Enter"?"#FFB327":isMod(k)?"#4FB337":k.ri===0?"#7FC33F":"#9FDB3F"}];
+const S={cur:0,caps:false,open:new Set()};
+// 分组名 “R3.5 · Rapid” 的前半是版本号，后半是版本里的小组
+const ver=g=>g.split(" · ")[0],VERS=[...new Set(T.map(t=>ver(t.g)))];
+const H=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+const col=k=>(S.caps&&k.nm==="Caps")?"#FFFFFF":T[S.cur].f(k);
+const label=k=>SH[k[0]]?k[0]+"  "+SH[k[0]]:k[0];
+const gutter=()=>{const e=document.documentElement;e.style.setProperty("--gut",Math.max(0,innerWidth-e.getBoundingClientRect().width)+"px")};gutter();   // 滚动条占掉多宽。量版面的宽度，不量 clientWidth：滚动条出现、消失时它会变，图就跟着变宽变窄
+const $=id=>document.getElementById(id),main=document.querySelector("main"),tip=$("tip"),ico=$("ico"),calm=matchMedia("(prefers-reduced-motion:reduce)");
+// 往下滚过时先垫住页面底部，后面的内容变短，画面也不会突然往下掉
+const hold=()=>{const y=scrollY;main.style.minHeight=y>0?Math.ceil(y+innerHeight)+"px":""};
+// 提示行：文字，加一颗取下来的键当指示灯。s 是状态，c 是灯的颜色，k 是键帽上的字。碰不到真键盘的地方，平时放的是正中那颗 G（空白的键会像个没勾的复选框）
+const FACE={save:"busy",undo:"busy",look:"busy",saved:"ok",kept:"ok",fail:"bad",warn:"bad"};   // lamp 报的状态比图标分得细：图标只有这几种，舞台上的动作各不相同
+const PASS={key:6e3,ok:4e3,lit:7e3,turn:1e4,off:5e3};let says="",brief=0;   // 这几种话是临时的：过这么多毫秒，提示行回到平时那句
+const tell=(s,t,c,k)=>{says=s;clearTimeout(brief);brief=PASS[s]?setTimeout(after,PASS[s]):0;const st=FACE[s]||s||(lamp.on()?"on":"off");tip.textContent=t;tip.dataset.s=st;ico.dataset.s=st==="off"&&$("lt").hidden?"idle":st;ico.style.setProperty("--c",c||T[S.cur].f(KEYS[33]));
+  ico.querySelector(".c span").textContent=st==="key"?k:ico.dataset.s==="idle"?"G":"";
+  document.querySelectorAll(".s").forEach(b=>b.classList.toggle("now",st==="key"&&b.dataset.c===c));   // 点了哪个键，颜色列表里那一格也标出来
+  act(s)};
+const more=(n,f)=>{const b=document.createElement("button");b.textContent=n;b.addEventListener("click",f);tip.append(b)};
+// 平时那句：这套存在板载里，就写存在哪个配置里；没核对到就照实说；都不是，就是那句用法。“恢复”只在键盘亮着、正在用的就是写着的这个配置时才有
+const home=()=>{const id=T[S.cur].id,l=slotsOf(id),a=lamp.back?lamp.back():-1;
+  if(doubt){tell("ask","这次没核对到板载里的颜色，标记可能是旧的");more("再核对一次",()=>{tell("look","正在核对…");lamp.check().then(()=>says==="look"&&home())})}
+  else if(!l.length)tell("",TIP);
+  else{tell("kept","已存进 "+where(id));if(l.includes(String(a)))more(l.length>1?`恢复 ${kept[a].n} 原来的灯光`:"恢复原来的灯光",lamp.undo)}};
+const after=()=>{brief=0;if(!doubt&&!where(T[S.cur].id))return;if(tip.matches(":hover")||tip.contains(document.activeElement)){brief=setTimeout(after,1200);return}home()};   // 没存过的配色，临时的话照旧留着；鼠标还停在上面，就等它走开
+const idle=()=>!work&&!brief&&!/^(save|undo|look|fail|warn|bad)$/.test(says);   // 提示行现在能不能换成平时那句
+
+// 骨架只画一次，以后只改内容：灯光才能过渡，焦点也不会丢
+$("tb").innerHTML=`<div class="vbar"><div class="vers"><i class="thumb" aria-hidden="true"></i>${VERS.map(x=>`<button class="ver" data-g="${x}">${x}</button>`).join("")}</div><div class="door" id="hd"><p class="vhint"></p></div></div><div class="list"></div>`;
+$("kb").innerHTML=`<div class="well"><canvas></canvas>${R.map((row,ri)=>`<div class="row">${row.map((k,ki)=>`<div class="k" style="flex:${k[1]} 0 0" data-r="${ri}" data-i="${ki}"><div class="c${k[0].length>2||k[2]==="m"?" sm":""}"><span${SH[k[0]]?` data-s="${k[0]}"`:""}>${label(k)}</span></div></div>`).join("")}</div>`).join("")}</div>`;
+const ruler=document.createElement("canvas").getContext("2d");   // 量字用的
+const caps=[...document.querySelectorAll("#kb .c")],list=document.querySelector("#tb .list"),hint=document.querySelector(".vhint"),thumb=document.querySelector(".thumb"),vers=document.querySelector(".vers"),well=document.querySelector(".well"),name=document.querySelector(".name");
+
+// ---------- 灯光 ----------
+// 每个键是一小块光源。键帽的缝里直接看得到它；背后的墙和前面的桌子接住它：墙上每一点有多亮、什么颜色，按每个键的位置、大小和颜色一个个加出来
+const light=(()=>{
+  const N=KEYS.length,scene=$("scene"),pit=well.querySelector("canvas"),gap=pit.getContext("2d"),now=KEYS.map(()=>[0,0,0]);
+  const LIN=Float32Array.from({length:256},(_,i)=>{const v=i/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}),BYTE=Uint8Array.from({length:4098},(_,i)=>{const v=i/4096;return Math.round((v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055)*255)});
+  let sig="",parts=[],n=0,cols=0,W,cap,up,ax,ebb,out0,lag,cur=new Float32Array(0),hue=new Float32Array(0),raf=0,job=null,beat=null,fx=null;
+  let g=new Float32Array(N).fill(1),g0=g.slice();
+  const M={sky:{v:1},link:{v:0}};   // sky：墙上的光还剩多少；link：灯光正在交给真键盘
+  const flat=()=>main.dataset.kb==="b";
+  // 量一次舞台，算好每个像素从每个键接到多少光。窗口大小变了才重算
+  function survey(){   // spot：每颗键的格子在画布上的位置，照实际排出来的量（宽键比按比例算的略窄）
+    const st=$("stage").getBoundingClientRect(),s=scene.getBoundingClientRect(),w=well.getBoundingClientRect(),cs=getComputedStyle(scene),book=getComputedStyle(main).display==="grid";
+    const head=parseFloat(cs.getPropertyValue("--head")),over=book?Math.max(0,innerHeight-s.height):document.querySelector(".brand").offsetHeight,u=(w.width-4)/15,px=w.left-s.left+2,hw=over+head,hd=s.height-head,air=parseFloat(getComputedStyle(document.querySelector(".head")).paddingBottom);   // air：说明文字离地平线多远，最亮的光只留在这段空隙里
+    $("stage").style.setProperty("--over",over+"px");gutter();
+    const keep=s.bottom-w.top+16;$("stage").style.setProperty("--pin",(keep<innerHeight*.46?-(w.top-st.top-16):-9999)+"px");   // 往下滚时留在顶上的那一截：键盘加提示行。窗口太矮就不留
+    const bx=well.closest(".plate").getBoundingClientRect();if(book)berth(s.top+head-air-st.top,bx.top-st.top,bx.bottom-st.top,st.height);   // 侧边栏的颜色区放在哪儿
+    const box=[(bx.left-w.left-2)/u,(bx.top-w.top-2)/u,(bx.right-w.left-2)/u,(bx.bottom-w.top-2)/u],top0=(s.top+head-w.top-2)/u;   // 机身的四边和地平线，都换成以键宽为单位、从键区左上角量起
+    const q=Math.min(3,devicePixelRatio||1),k=[s.width,hw,hd,u,px,q*100].map(Math.round).join();if(k===sig||!s.width)return false;sig=k;lens(w.width,w.height,q);
+    const cell=Math.max(5,Math.sqrt(s.width*(hw+hd)/13000));cols=Math.max(16,Math.round(s.width/cell));
+    parts=[["wall",hw],["desk",hd],["rim",2],["wire",2]].map(([id,h],d)=>{const c=$(id),rows=d>1?1:Math.max(4,Math.round(h/cell));c.width=cols;c.height=rows;const x=c.getContext("2d");return{x,h,rows,im:x.createImageData(cols,rows)}});
+    n=cols*(parts[0].rows+parts[1].rows+2);W=new Float32Array(n*N);[cap,up,ax,ebb,out0,lag]=Array.from({length:6},()=>new Float32Array(n));cur=new Float32Array(n*3);hue=new Float32Array(cols*3);
+    let i=0;parts.forEach((p,d)=>{for(let r=0;r<p.rows;r++)for(let c=0;c<cols;c++,i++){
+      const f=(r+.5)/p.rows,h=d>1?0:d?f:1-f,far=h*p.h/u,hh=h*p.h/hw*7+.3,x=((c+.5)/cols*s.width-px)/u;   // h：离地平线多远
+      ax[i]=x;up[i]=d===3?.25:d?h*.25:h;ebb[i]=d===0?Math.min(1,.4+h*1.5):d===2?.35:.85;
+      // 灯光交给真键盘时，从机身下沿往屏幕底边走，停在底边上
+      const side=Math.exp(-Math.max(0,Math.abs(x-7.5)-7.3)/1.6),low=(1-f)*hd,below=hd-(bx.bottom-s.top-head);if(d===1&&low<below){out0[i]=.3*Math.exp(-low/22)*side;lag[i]=1-low/below}else if(d===3){out0[i]=.85*side;lag[i]=1}
+      if(d===3)continue;
+      const near=Math.exp(-h*p.h/air*2.8),fall=d>1?3.4:d?.3*Math.exp(-far):2.6*near+.9*Math.exp(-far/.5)+.76*(1-h)**1.9;
+      cap[i]=d>1?.55:d?.12:.13+.26*near;
+      const y=top0+h*p.h/u,off=d===1?Math.hypot(Math.max(box[0]-x,0,x-box[2]),Math.max(box[1]-y,0,y-box[3])):0,spill=d===1?.062*Math.exp(-off/.7):0;let z0=0;if(spill)for(let k=0;k<N;k++){const K=KEYS[k];z0+=Math.exp(-Math.hypot(Math.max(K.cx-K[1]/2-x,0,x-K.cx-K[1]/2),Math.max(K.ri-y,0,y-K.ri-1))/.5)}
+      for(let k=0;k<N;k++){const K=KEYS[k],z=K.ri+1,q=((x-K.cx)/1.05)**2+z*z+hh*hh;W[i*N+k]=K[1]*hh*z/(q*q)*fall+(spill?spill*Math.exp(-Math.hypot(Math.max(K.cx-K[1]/2-x,0,x-K.cx-K[1]/2),Math.max(K.ri-y,0,y-K.ri-1))/.5)/z0:0)}}});
+    return true}
+  // 键盘缝里的画布。沉浸：很小一张，放大后自然晕开；简洁：按屏幕像素画，每个键一块纯色，边界清楚
+  let crisp=[0,0],spot=[];const lens=(w,h,q)=>{if(w){crisp=[w*q,h*q].map(Math.round);const o=well.getBoundingClientRect();spot=[...well.querySelectorAll(".k")].map(e=>{const r=e.getBoundingClientRect();return[r.left-o.left,r.top-o.top,r.right-o.left,r.bottom-o.top].map((v,j)=>v<3?0:v>[w,h][j%2]-3?crisp[j%2]:Math.round(v*q))})}[pit.width,pit.height]=flat()?crisp:[120,40]};
+  const lin=h=>H(h).map(v=>LIN[v]);
+  // 一套颜色照出来的墙和桌子。太亮的地方按亮度压住：键盘永远比墙亮，墙上的白字也看得清
+  function cast(on){const c=KEYS.map(k=>on(k)),o=new Float32Array(n*3);
+    for(let i=0;i<n-cols;i++){let r=0,g=0,b=0;for(let k=0,j=i*N;k<N;k++,j++){const w=W[j],q=c[k];r+=w*q[0];g+=w*q[1];b+=w*q[2]}
+      const m=Math.max(r,g,b,1e-6),t=(1-Math.exp(-m))/m,Y=Math.max((.2126*r+.7152*g+.0722*b)*t,1e-6),s=t*cap[i]*(1-Math.exp(-Y/cap[i]))/Y;o[i*3]=r*s;o[i*3+1]=g*s;o[i*3+2]=b*s}
+    o.copyWithin((n-cols)*3,(n-3*cols)*3,(n-2*cols)*3);   // 底边那条线平时就是桌面最下面一行的颜色
+    return o}
+  // 往下交出去的光是什么颜色：每一处看它正上方的几个键，越靠下的键越算数
+  function strip(on){const o=new Float32Array(cols*3);for(let x=0;x<cols;x++){let z=0;KEYS.forEach(k=>{const w=[.04,.08,.18,.45,1][k.ri]*Math.exp(-(((ax[x]-k.cx)/(k[1]/2+.35))**2)),q=on(k);z+=w;for(let c=0;c<3;c++)o[x*3+c]+=w*q[c]});if(z>1e-9)for(let c=0;c<3;c++)o[x*3+c]/=z;else{const k=on(ax[x]<7?KEYS[N-8]:KEYS[N-1]);for(let c=0;c<3;c++)o[x*3+c]=k[c]}}return o}
+  const sm=p=>p*p*(3-2*p),clip=v=>v<0?0:v>1?1:v;
+  function put(){if(flat())return edge();const s=M.sky.v,l=M.link.v,x=beat?.e,a=beat?.a||0;let i=0;for(const p of parts){const d=p.im.data;for(let j=0;j<d.length;j+=4,i++){const f=1-(1-s)*ebb[i],q=l?out0[i]*sm(clip(l*2-lag[i])):0,h=i%cols*3;
+    for(let c=0;c<3;c++)d[j+c]=BYTE[Math.min(4096,(cur[i*3+c]*f+(x?x[i*3+c]*a:0)+hue[h+c]*q+.0043)*4096)|0];d[j+3]=255}p.x.putImageData(p.im,0,0)}}
+  // 平面背景里没有墙和桌子，只剩屏幕底边那条线，点亮真键盘时才有
+  function edge(){const p=parts[3],d=p.im.data,l=sm(clip(M.link.v*2-1)),i=n-cols;for(let c=0;c<cols;c++){for(let k=0;k<3;k++)d[c*4+k]=BYTE[Math.min(4096,hue[c*3+k]*4096)|0];d[c*4+3]=Math.round(255*l*Math.min(1,out0[i+c]/.85))}p.x.putImageData(p.im,0,0)}
+  function lay(){const b=flat();if(b&&!spot.length)return;
+    KEYS.forEach((k,i)=>{const[x0,y0,x1,y1]=b?spot[i]:[(k.cx-k[1]/2)*8,k.ri*8,(k.cx+k[1]/2)*8,(k.ri+1)*8];gap.fillStyle=`rgb(${now[i].map(v=>Math.round(v*g[i])).join()})`;gap.fillRect(x0,y0,x1-x0,y1-y0)})}
+  // 整把键盘的几种动作，都只改每个键的亮度，不改颜色。平时就是满亮，再提会发白，所以反过来：先暗下去，再靠亮回来说话。两种模式同一套动作、同样快慢
+  const hill=x=>Math.exp(-x*x),move=(t,k)=>{switch(fx.s){
+    case"wave":return 1-.64*sm(clip((k.ri+.5-(t/.46*7.6-1.2))/1.7+.5));                                                       // 点亮：整把先暗，一道光从上排走到下排，走过的排亮回来
+    case"write":{const e=clip(t/.3),x=t%1.5/1.5*27-6;return 1-e*(.66-(fx.back?.48:.66)*hill((k.cx-(fx.back?15-x:x))/2.7))}    // 存入中：暗下来，一列一列写过去；恢复是反方向，轻一点
+    case"seal":return 1-.3*Math.sin(Math.PI*clip((t-.17)/.6))**2;                                                              // 收好了：从暗处一下全亮，再轻轻沉一次，落定
+    case"slip":return 1-.62*Math.max((1-clip(t/.24))**1.5,.8*(1-Math.abs(clip((t-.2)/.4)*2-1)))}};                               // 没存成：暗了两下
+  // 按下一颗键：它不变，暗下去的一圈从它那儿荡开
+  const press=(k,i,ms)=>{if(!beat||i===beat.i)return 1;const p=KEYS[beat.i],t=(ms-beat.t0)/1e3;return 1-.62*hill((Math.hypot(k.cx-p.cx,k.ri-p.ri)-.7-t*11)/1.05)*(1-clip(t/.62))};
+  const LAST={wave:.62,write:1e9,seal:.85,slip:.62},out=p=>1-(1-p)**3,at=(t,a,d)=>d?Math.min(1,Math.max(0,(t-a)/d)):1;
+  function tick(ms){const J=job;let more=false,sky=!!(J||beat);   // sky：这一帧墙和桌子有没有变。没变就不重画，存入时把时间让给键盘
+    for(const m of Object.values(M))if(m.d!==undefined){const p=m.d?clip((ms-m.t0)/m.d):1;m.v=m.a+(m.b-m.a)*sm(p);sky=true;if(p<1)more=true;else delete m.d}
+    if(beat){const t=(ms-beat.t0)/1e3;beat.a=t<.08?Math.max(0,t)/.08:(1-at(t,.08,.55))**2;if(t<.63)more=true;else beat=null}
+    {const t=fx?Math.max(0,ms-fx.t0)/1e3:0;if(fx&&t>LAST[fx.s])fx=null;const j=clip((ms-turn)/150);KEYS.forEach((k,i)=>{const v=fx?move(t,k):1;g[i]=(g0[i]+(v-g0[i])*sm(j))*press(k,i,ms)});if(fx||j<1)more=true}
+    if(J){const t=(ms-J.t0)/1e3;let on=false;KEYS.forEach((k,i)=>{const p=at(t,J.wait[i],J.key);if(p<1)on=true;const e=out(p);now[i]=J.a[i].map((v,c)=>Math.sqrt(v*v+(J.b[i][c]**2-v*v)*e))});
+    const h=out(at(t,J.rise?.12:0,J.wall||0));for(let i=0;i<hue.length;i++)hue[i]=J.hue0[i]+(J.hue[i]-J.hue0[i])*h;
+    if(J.wall<=0)cur.set(J.to);else for(let i=0;i<n;i++){const p=at(t,J.rise?.05+J.side[i]+up[i]**.8*.42*J.slow:0,J.wall),e=out(p),f=J.rise?(1-at(t,0,.3*J.slow))**2:1-e;if(p<1)on=true;   // 换天色：旧的光先沉下去，新的从地平线往上漫
+      for(let c=i*3;c<i*3+3;c++)cur[c]=J.from[c]*f+J.to[c]*e}
+      if(on)more=true;else job=null}
+    lay();if(sky)put();raf=more?requestAnimationFrame(tick):0}
+  const run=()=>{if(!raf&&n)raf=requestAnimationFrame(tick)};
+  let turn=-1e9,linked=false;const play=(s,o={})=>{if(calm.matches){fx=null;return}g0=g.slice();turn=performance.now();fx=s?{s,t0:turn,...o}:null;run()};
+  const to=(k,b,sec,wait=0)=>{const m=M[k];m.a=m.v;m.b=b;m.t0=performance.now()+wait*1e3;m.d=calm.matches?0:sec*1e3;run()};
+  // 按下一颗键：它的光亮一下，墙上被它照到的地方也跟着亮一下
+  function flash(i){if(calm.matches)return;const q=lin(col(KEYS[i])),e=new Float32Array(n*3);for(let p=0;p<n-cols;p++){const w=W[p*N+i]*5,m=Math.min(1,cap[p]*.9/Math.max(1e-6,w*(.2126*q[0]+.7152*q[1]+.0722*q[2])));for(let c=0;c<3;c++)e[p*3+c]=w*q[c]*m}
+    beat={i,e,a:0,t0:performance.now()};run()}
+  // 让键盘亮成现在该有的样子。sec：每个键变化多久；from：光从哪一点漫开；only：只看哪一种颜色
+  function go({sec=.38,from=null,rise=false,slow=1,only="",dark=false}={}){
+    if(calm.matches)sec=0;cancelAnimationFrame(raf);if(dark){now.forEach(v=>v.fill(0));cur.fill(0)}
+    const span=from?Math.max(...KEYS.map(k=>Math.hypot(k.cx-from.x,k.ri+.5-from.y)))-Math.min(...KEYS.map(k=>Math.hypot(k.cx-from.x,k.ri+.5-from.y))):1,near=from?Math.min(...KEYS.map(k=>Math.hypot(k.cx-from.x,k.ri+.5-from.y))):0;
+    const wait=KEYS.map(k=>from&&sec?(Math.hypot(k.cx-from.x,k.ri+.5-from.y)-near)/span*.17*slow:0),dim=k=>only&&T[S.cur].f(k)!==only,on=k=>{const c=lin(col(k));return dim(k)?c.map(v=>v*.03):c};
+    const goal=cast(on),side=new Float32Array(n);if(from)for(let i=0;i<n;i++)side[i]=Math.min(1,Math.abs(ax[i]-from.x)/15)*.12*slow;
+    job={t0:performance.now(),a:now.map(v=>[...v]),b:KEYS.map(k=>H(col(k)).map(v=>v*(dim(k)?.2:1))),wait,key:sec*slow,from:cur.slice(),to:goal,hue0:hue.slice(),hue:strip(on),side,wall:sec?(rise?.5*slow:Math.max(sec,.3)):0,rise,slow};
+    tick(job.t0);return wait}
+  const tint=x=>{if(!n)return"#fff";const w=cols,i=(parts[0].rows-1)*w,s=scene.getBoundingClientRect(),v=job?job.to:cur,o=[0,0,0];let m=0;   // 名字正下方那段地平线的颜色
+    for(let c=Math.floor((x[0]-s.left)/s.width*w);c<=(x[1]-s.left)/s.width*w;c++){m++;for(let j=0;j<3;j++)o[j]+=v[(i+c)*3+j]||0}
+    return`rgb(${o.map(q=>BYTE[Math.min(4096,q/Math.max(1,m)*4096*1.5)|0]).join()})`};
+  return{survey,go,flash,tint,ready:()=>n>0,
+    look(){lens();if(n){lay();put()}},
+    link(on,wave){if(!!on===linked)return;linked=!!on;to("link",on?1:0,on?.5:.34,on&&wave?.26:0);if(on&&wave)play("wave")},   // 灯光交给真键盘，或者收回来
+    write(back){linked=false;to("sky",back?.5:.16,back?.5:.8);to("link",0,.4);play("write",{back})},   // 墙上和桌上的光都退回键盘里
+    seal(){play("seal");to("sky",1,.9,.35)},slip(){play("slip");to("sky",1,.45)},free(){if(fx)play("");to("sky",1,.5)}}})();
+{// 颗粒：一小块随机的暗点，铺满舞台。只压暗、不提亮，所以亮处看得见，黑处干净
+const c=document.createElement("canvas"),x=c.getContext("2d");c.width=c.height=192;const m=x.createImageData(192,192),d=m.data;for(let i=0;i<d.length;i+=4){d[i+3]=Math.random()**1.6*58}x.putImageData(m,0,0);document.querySelector(".grain").style.background=`url(${c.toDataURL()}) 0 0/96px`}
+
+// ---------- 选中 ----------
+// 一道墨线：从手指落下的地方往两边长，沿边框描完，正好接上选中的样子
+function ink(b,p){
+  b.querySelector(".ink")?.remove();b.classList.remove("run");if(calm.matches||!b.animate)return;
+  const w=b.offsetWidth,h=b.offsetHeight,st=getComputedStyle(b,"::before"),t=parseFloat(st.borderTopWidth),r=parseFloat(st.borderTopLeftRadius)-t/2,box=b.getBoundingClientRect(),q=box.width/w||1,x=t/2,y=t/2,X=w-t/2,Y=h-t/2;
+  b.classList.add("run");
+  const s=document.createElementNS("http://www.w3.org/2000/svg","svg"),l=document.createElementNS("http://www.w3.org/2000/svg","path");s.setAttribute("class","ink");s.setAttribute("aria-hidden","true");s.style.cssText=`left:${-b.clientLeft}px;top:${-b.clientTop}px;width:${w}px;height:${h}px`;
+  l.setAttribute("d",`M${x+r} ${y}H${X-r}A${r} ${r} 0 0 1 ${X} ${y+r}V${Y-r}A${r} ${r} 0 0 1 ${X-r} ${Y}H${x+r}A${r} ${r} 0 0 1 ${x} ${Y-r}V${y+r}A${r} ${r} 0 0 1 ${x+r} ${y}Z`);l.setAttribute("pathLength","1");l.style.strokeWidth=t;s.append(l);b.append(s);
+  // 起点：离手指最近的那条边上，正对着手指的位置（沿路径从左上角顺时针量）
+  const px=(p.x-box.left)/q,py=(p.y-box.top)/q,W=w-t-2*r,H=h-t-2*r,A=Math.PI*r/2,at=(v,m)=>Math.min(m,Math.max(0,v-r)),d=[py,w-px,h-py,px],a=[at(px,W),W+A+at(py,H),W+H+2*A+at(w-px,W),2*W+H+3*A+at(h-py,H)][d.indexOf(Math.min(...d))]/(2*W+2*H+4*A);
+  l.animate([{strokeDasharray:"0 1",strokeDashoffset:-a},{strokeDasharray:"1 0",strokeDashoffset:.5-a}],{duration:INK,easing:"cubic-bezier(.45,.05,.25,1)",fill:"forwards"}).onfinish=()=>{s.remove();b.classList.remove("run")}}
+const INK=300;
+
+// ---------- 连上、收进去 ----------
+// 光有三个方向：打开页面时往上，照亮墙；点亮真键盘时往下，从屏幕底边交到你手边那把；存入时往里，收进机身
+const hoop=$("ring");
+const halo=()=>{const o=[];for(let i=0;i<=48;i++){const a=i/48*2*Math.PI,x=Math.sin(a)*7.7,y=-Math.cos(a)*2.7,k=Math.min(7.5/Math.max(1e-6,Math.abs(x)),2.5/Math.max(1e-6,Math.abs(y))),X=7.5+x*k,Y=Math.min(4,Math.max(0,Math.floor(2.5+y*k)));   // 机身一圈的颜色，取离得最近的那个键
+  o.push(T[S.cur].f(R[Y].reduce((m,e)=>Math.abs(e.cx-X)-e[1]/2<Math.abs(m.cx-X)-m[1]/2?e:m)))}hoop.style.setProperty("--ring",`conic-gradient(from 0deg,${o.join()})`)};
+const close=how=>{hoop.getAnimations().forEach(a=>a.cancel());marks();if(calm.matches||!how)return;const k=(d,o)=>({inset:`${-d}px`,borderRadius:`${16+d}px`,opacity:o}),lit=hoop.classList.contains("on")?1:0;
+  if(how==="in")hoop.animate([k(26,0),{...k(9,1),offset:.55},k(0,1)],{duration:520,easing:"cubic-bezier(.3,.1,.2,1)"});          // 合上，留在机身上
+  if(how==="out"&&!lit)hoop.animate([k(0,.8),k(18,0)],{duration:460,easing:"cubic-bezier(.2,.5,.4,1)"});                                  // 松开
+  if(how==="miss"&&!lit)hoop.animate([k(26,0),{...k(12,.7),offset:.45},k(20,0)],{duration:560,easing:"ease-out"})};                      // 没合上
+// 记住每个板载配置里存的是哪一套：{第几个配置:{id:方案,n:配置名}}。存好、恢复好时更新；每次点亮键盘，再按读回来的实际颜色改一遍
+const KEPT="lattice-onboard-trial";let kept={};try{kept=JSON.parse(localStorage.getItem(KEPT))||{}}catch(e){}
+const slotsOf=id=>Object.keys(kept).sort().filter(s=>kept[s].id===id),where=id=>slotsOf(id).map(s=>kept[s].n).join(" 和 ");
+const keepIn=o=>{const id=T[S.cur].id,was=where(id);kept=o;try{localStorage.setItem(KEPT,JSON.stringify(o))}catch(e){}marks();if(where(id)!==was&&idle())home()};
+let doubt=false;const wonder=v=>{if(v===doubt)return;doubt=v;marks();if(idle()||v&&says==="lit")home()};   // doubt：连着没读到板载里的颜色，标记说不准，先变淡
+// 存着的那套，机身上留一圈光，提示行写着在哪个配置里；它的按钮和版本号上各有一道小横杠，像 F、J 键上的定位点。三样一起出现，一起消失
+const marks=fresh=>{const t=T[S.cur],at=where(t.id),on=!!at&&!work;main.classList.toggle("doubt",doubt);if(on)halo();
+  if(on&&fresh&&!calm.matches)hoop.animate({opacity:[0,1]},{duration:first?900:500,delay:first?700:120,easing:"ease-out",fill:"backwards"});
+  hoop.classList.toggle("on",on);
+  list.querySelectorAll("button").forEach(b=>{const w=where(T[b.dataset.t].id);b.classList.toggle("kept",!!w);w?b.title="已存进 "+w:b.removeAttribute("title")});
+  vers.querySelectorAll(".ver").forEach(b=>b.classList.toggle("kept",Object.values(kept).some(k=>T.some(t=>t.id===k.id&&ver(t.g)===b.dataset.g))))};
+let turns=0,tapped=0,work=null;   // turns：换过几次方案；tapped：点“存入”那一刻换到第几次；work：正在存，或正在恢复
+const act=s=>{
+  if(s==="lit"){if(!work)light.link(true,true)}
+  else if(s==="save"||s==="undo"){const cb=$("cb");clearTimeout(cb.t);cb.childNodes[0].nodeValue="存入键盘";work={turns:s==="save"?tapped:turns,s};close();light.write(s==="undo")}
+  else if(s==="saved"||s==="back"||s==="warn"||s==="fail"||s==="bad"&&work){const same=!work||work.turns===turns;work=null;   // 存的时候又换了配色，画面上已经是新的那套，就只改提示和按钮
+    if(same){if(s==="saved"){halo();close("in");light.seal()}else if(s==="back"){halo();close("out");light.free()}else{halo();close("miss");light.slip()}}
+    light.link(lamp.on()&&(!same||s==="fail"));
+    if(s==="saved"&&same){const cb=$("cb");cb.childNodes[0].nodeValue="已存入";clearTimeout(cb.t);cb.t=setTimeout(()=>{if(lamp.on())cb.childNodes[0].nodeValue="存入键盘"},1800)}}
+  else if((s==="turn"||s==="off"||s==="bad")&&ready)light.link(false)};
+
+// ---------- 画面 ----------
+// 从哪儿漫开：按下的按钮相对键盘的位置，单位是键宽
+const spot=e=>{const w=well.getBoundingClientRect(),u=w.width/15,b=e.getBoundingClientRect(),f=(v,a,z)=>Math.min(z,Math.max(a,v));return{x:f(((b.left+b.right)/2-w.left)/u,-1.5,16.5),y:f(((b.top+b.bottom)/2-w.top)/u,-1.5,6.5)}};
+// 每种颜色一把小键盘：亮着的是它占的键。圆角的比例和大键盘的键帽一样
+const map=(c,f)=>{let a="",b="";KEYS.forEach(k=>{const on=f(k)===c,g=on?.35:1.1,r=on?1.2:1,x=(k.cx-k[1]/2)*10+g,y=k.ri*10+g,w=k[1]*10-2*g-2*r,h=10-2*g-2*r,n=v=>+v.toFixed(2),q=(i,j)=>`a${r} ${r} 0 0 1 ${i*r} ${j*r}`,p=`M${n(x+r)} ${n(y)}h${n(w)}${q(1,1)}v${n(h)}${q(-1,1)}h${n(-w)}${q(-1,-1)}v${n(-h)}${q(1,-1)}z`;on?b+=p:a+=p});return`<svg class="map" viewBox="-3 -3 156 56" aria-hidden="true"><path d="${a}"/><path class="g" fill="${c}" d="${b}"/></svg>`};
+// 名字太长放不下一行时，先缩小一点；缩到底还放不下，就在间隔点后面折行
+const fit=()=>{const h=$("nm");h.style.fontSize="";h.style.whiteSpace="nowrap";const g=document.createRange();g.selectNodeContents(h);const w=g.getBoundingClientRect().width,m=h.clientWidth,fs=parseFloat(getComputedStyle(h).fontSize);if(w>m)h.style.fontSize=Math.max(fs*.7,Math.floor(fs*m/w*.99))+"px";if(w*.7>m){h.style.whiteSpace="";for(let s=fs*.7;s>18&&h.offsetHeight>s*3;s-=2)h.style.fontSize=s+"px"}
+  const cs=getComputedStyle(h);ruler.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;h.style.left=Math.min(0,1+ruler.measureText(h.textContent).actualBoundingBoxLeft)+"px"};   // 每个字左边自带的空隙不一样宽（1 到 8 像素），往左收掉：换哪套，笔画都从同一条左边线开始
+// ---------- 侧边栏的网格 ----------
+// 一排分几格按宽度定：一格放得下三个字；总是偶数格，中线正好落在列距正中，小键盘和 HEX 都对着它
+let net={};const long={};
+const mesh=()=>{const W=list.clientWidth,g=W>=400?12:8,n=Math.max(4,Math.min(12,Math.floor((W+g)/(49+g)/2)*2)),k=W+"/"+n;if(net.k!==k){net={k,W,g,n,col:(W-(n-1)*g)/n};const p=document.querySelector(".paper");p.style.setProperty("--g",g+"px");p.style.setProperty("--n",n)}return net};
+const wide=t=>long[t]??=(ruler.font="13px "+getComputedStyle(document.body).fontFamily,ruler.measureText(t).width);
+// 每个按钮占几格：名字长的占两三格；一排剩下的格子放不下后一个时，前一个像 Enter 那样加长，补到右边线
+const units=(l,k)=>{const{g,col}=mesh(),o=[];let at=0;l.forEach((x,i)=>{const u=Math.min(k,Math.ceil((wide(x.n)+10+g)/(col+g)));if(at+u>k){o[i-1]+=k-at;at=0}o.push(u);at=(at+u)%k});return o};
+// 按钮区的样子；berth 也用它量每个版本的按钮要占多高。一个版本分两组时，左右各占半边
+const menu=(e,v)=>{const gs=[...new Set(T.map(x=>x.g))].filter(g=>ver(g)===v),duo=gs.length===2,k=duo?mesh().n/2:mesh().n;e.className=duo?"list duo":"list";
+  e.innerHTML=gs.map(g=>{const l=T.filter(x=>x.g===g),u=units(l,k);return`<div>${gs.length>1?`<p class="grp">${g.slice(v.length+3)}</p>`:""}<div class="tb" style="--k:${k}">${l.map((x,i)=>`<button data-t="${T.indexOf(x)}"${u[i]>1?` style="grid-column:span ${u[i]}"`:""}>${x.n}</button>`).join("")}</div></div>`}).join("")};
+// 电脑宽窗口里，颜色区第一张图的上沿对着名字的上沿，最后一组的下沿对着机身的下沿。名字上沿量的是字的墨迹，不是行框，换字体也准
+// 位置按按钮最多的那个版本留，所以换哪个版本都不动；窗口太矮、够不着名字上沿时，就从按钮下面 24 像素开始
+let tall="";
+function berth(line,top,last,page){const k=[mesh().k,vers.offsetHeight,innerWidth,innerHeight].join();
+  if(!tall||tall.k!==k){const m=document.createElement("div"),e=$("nm"),was=e.style.fontSize;list.after(m);const h=Math.max(...VERS.map(v=>{menu(m,v);m.style.cssText=`position:absolute;visibility:hidden;width:${list.clientWidth}px;margin:0`;return m.getBoundingClientRect().height}));m.remove();
+    e.style.fontSize="";const cs=getComputedStyle(e),fs=parseFloat(cs.fontSize);ruler.font=`${cs.fontWeight} ${fs}px ${cs.fontFamily}`;const q=ruler.measureText("国"),A=q.fontBoundingBoxAscent,D=q.fontBoundingBoxDescent;e.style.fontSize=was;tall={k,h,ink:32+(fs*1.18+A+D)/2-A+q.actualBoundingBoxAscent}}   // ink：说明文字的下沿到名字墨迹的上沿
+  const name=line-tall.ink,free=list.getBoundingClientRect().top-document.querySelector(".paper").getBoundingClientRect().top+tall.h-(document.querySelector(".vbar").offsetHeight-vers.offsetHeight-2),from=name>=free+15?name:Math.min(top,free+24),sw=$("sw");
+  sw.style.setProperty("--kh",last-from+"px");sw.style.setProperty("--ph",last-top+"px");sw.style.setProperty("--kb",page-last+"px")}
+// 颜色区。1–7 种：一种一组，左图右字；一两种（放得下时三种）图占满整栏；8–15 种：两栏；16–24 种：三栏，小键盘换成色块；再多：色格，按它在第几排键分成五段
+let owns={};
+const kind=n=>{const sw=$("sw"),h=getComputedStyle(sw).maxHeight!=="none"&&sw.clientHeight;return n<2?"one":n<4?"few":n<8||n<16&&h&&(h-(n-1)*10)/n>=44?"some":n<16?"many":n<25?"lots":"dense"};   // 8–15 种：高度够的话，一种一行也放得下
+const colors=t=>{const m=owns={},o=[];KEYS.forEach(k=>{const c=t.f(k);if(!m[c]){m[c]=[];o.push(c)}m[c].push(k)});
+  const n=o.length,d=kind(n),chip=n>15,sw=$("sw"),on=c=>{const[r,g,b]=H(c);return r*.299+g*.587+b*.114>140?"#141413":"#fff"};
+  const one=(c,i)=>`<button class="s" data-c="${c}" aria-label="${c}，${m[c].map(k=>k.nm).join(" ")}，复制" style="--c:${c};${chip?`--on:${on(c)};`:""}--w:${Math.round(i/Math.max(1,n-1)*Math.min(300,(n-1)*45))}ms">${chip?'<i class="chip"></i>':map(c,t.f)}<span class="hex">${c}</span><span class="cp" aria-hidden="true">复制</span>${d==="dense"?"":'<span class="keys"></span>'}</button>`;
+  const rows=R.map((_,r)=>o.filter(c=>m[c][0].ri===r)),even=d==="dense"&&rows.every(r=>r.length&&r.length<16);
+  sw.dataset.d=d;sw.style.setProperty("--b",even?5:1);
+  sw.style.setProperty("--r",d==="dense"?even?rows.reduce((a,r)=>a+Math.ceil(r.length/4),0):Math.ceil(n/4):Math.ceil(n/(d==="lots"?3:d==="many"?2:1)));
+  sw.innerHTML=even?rows.map(r=>`<div class="band">${r.map(c=>one(c,o.indexOf(c))).join("")}</div>`).join(""):d==="dense"?`<div class="band">${o.map(one).join("")}</div>`:o.map(one).join("");trim()};
+// 键位写得下就写全；一组能占多高是定好的，写不下就写“共几个键，见键盘”，不把别的颜色挤走
+const trim=()=>{const sw=$("sw"),L=[...sw.querySelectorAll(".keys")],n=L.length;if(!n)return;if(kind(n)!==sw.dataset.d)return colors(T[S.cur]);
+  const some=k=>`共 ${k.length} 个键，见键盘`,of=e=>owns[e.parentNode.dataset.c];L.forEach(e=>{const k=of(e);e.innerHTML=k.length>24?some(k):k.map(x=>`<b>${x.nm}</b>`).join(" ")});
+  sw.classList.remove("stack","pair");sw.style.removeProperty("--mh");if(getComputedStyle(sw).maxHeight==="none"||/many|lots/.test(sw.dataset.d))return;
+  const W=sw.clientWidth,h=sw.clientHeight,G=W/2.786+24,stack=n<4&&n*G+(n-1)*24<=h,mh=Math.min((W-net.g)/2/2.786,(h-(n-1)*10)/n);sw.classList.toggle("stack",stack);sw.classList.toggle("pair",stack&&n<3);if(!stack)sw.style.setProperty("--mh",mh+"px");
+  L.forEach(e=>{if(stack?e.scrollHeight>32:e.offsetHeight+10+e.parentNode.querySelector(".hex").offsetHeight>mh+1)e.textContent=some(of(e))});
+  if(stack&&n<3)sw.style.setProperty("--slot",Math.max(20,[...sw.children].reduce((a,e)=>a-e.offsetHeight,parseFloat(sw.style.getPropertyValue("--ph"))))+"px")};   // 一两张大图：行距补到正好和机身一样高
+
+// 名字的下沿沾上正下方那段地平线的颜色
+const dye=()=>{const h=$("nm"),r=h.getBoundingClientRect();h.style.setProperty("--lit",light.tint([r.left,r.left+Math.min(r.width,innerWidth*.4)]))};
+// 版本号：一格至少装得下最长的那个名字；一排放不下，就平均分成几排。最后一排没满时，最后一格像键盘上的 Enter 那样加长，补满这一行
+let cols=1,seat=null;
+const seats=()=>{const n=VERS.length,min=Math.max(...VERS.map(v=>v.length))*(matchMedia("(pointer:coarse)").matches?8.2:7.4)+6,max=Math.max(1,Math.floor((vers.clientWidth||999)/min));cols=n<=max?n:Math.ceil(n/Math.ceil(n/max));const rows=Math.ceil(n/cols),spare=rows*cols-n;vers.style.setProperty("--cols",cols);vers.style.setProperty("--rows",rows);
+  vers.querySelectorAll(".ver").forEach((b,i)=>{b.classList.toggle("lead",i%cols===0);b.classList.toggle("low",i>=cols);b.style.gridColumn=i===n-1&&spare?`span ${spare+1}`:""});
+  const i=VERS.indexOf(ver(T[S.cur].g)),y=Math.floor(i/cols),old=seat;seat={i,y,cols};
+  // 同一排里，滑块直接滑过去；换到别的排，就从旧格子靠近新排的那条边出去，从新格子的对边进来，不斜着穿过别的格子
+  const cross=old&&old.cols===cols&&old.y!==y&&!calm.matches&&thumb.animate;let ghost;if(cross){ghost=thumb.cloneNode();thumb.after(ghost);thumb.style.transition="none"}
+  thumb.style.setProperty("--x",i%cols);thumb.style.setProperty("--y",y);thumb.style.setProperty("--s",i===n-1?spare+1:1);
+  if(cross){const down=y>old.y,full="inset(0)",top="inset(0 0 100% 0)",low="inset(100% 0 0 0)",o={easing:"cubic-bezier(.3,.1,.2,1)",fill:"backwards"};
+    ghost.animate({clipPath:[full,down?low:top]},{...o,duration:170,fill:"forwards"}).onfinish=()=>ghost.remove();thumb.animate({clipPath:[down?top:low,full]},{...o,duration:230,delay:90}).onfinish=()=>{thumb.style.transition=""}}};
+// 说明尽量在标点后面换行，不拆开词；这样排要是超过两行，就让两行均分
+const phrase=d=>{const e=$("ds");e.style.textWrap="";e.replaceChildren(...d.match(/[^，。：；、]+[，。：；、]*/g).map(s=>Object.assign(document.createElement("span"),{textContent:s})));if(e.scrollHeight>parseFloat(getComputedStyle(e).lineHeight)*2.4){e.textContent=d;e.style.textWrap="balance"}};
+let showG="",showN="",showT=null,from=null,first=true,dawn=false;   // dawn：打开时的那次日出演过没有
+// 列表只展开当前方案所在的版本。窗口宽窄变了、一排的格子数跟着变时也重画
+const relist=(v=ver(T[S.cur].g))=>{const k=mesh().k;if(showG!==v||showN!==k){showG=v;showN=k;menu(list,v)}list.querySelectorAll("button").forEach(b=>{const on=+b.dataset.t===S.cur;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))})};
+function draw(){lamp.send();const t=T[S.cur],v=ver(t.g),open=S.open.has(v);
+hold();
+document.querySelectorAll(".ver").forEach(b=>{const on=b.dataset.g===v;for(const[a,x]of[["aria-current","true"],["aria-controls","hd"],["aria-expanded",String(open)]])on?b.setAttribute(a,x):b.removeAttribute(a)});
+$("bv").textContent=" · "+v;   // 顶部那行写着正在看的版本。放在最后，R3.5 比 R7 长也不推动前面的字
+seats();
+if(open)hint.innerHTML=`<span>${HINT[t.g]||""}</span>`;
+$("hd").classList.toggle("open",open);
+const swap=showG!==v;relist(v);if(swap&&!first&&!calm.matches)list.animate({opacity:[0,1]},{duration:220,easing:"ease-out"});
+const live=lamp.on(),cb=$("cb");clearTimeout(cb.t);cb.childNodes[0].nodeValue=live?"存入键盘":"模拟大写锁定："+(S.caps?"开":"关");cb.classList.toggle("save",live);cb.classList.toggle("on",!live&&S.caps);
+const fresh=showT!==t;
+if(fresh){showT=t;aim="";$("kb").classList.remove("pick");
+$("nm").textContent=t.n;phrase(t.d);fit();if(first)light.survey();
+colors(t)}
+marks(fresh);if(first&&where(t.id))home();
+if(["idle","off","on"].includes(ico.dataset.s))ico.style.setProperty("--c",t.f(KEYS[33]));
+light.survey();if(light.ready())dawn=true;
+if(first){main.classList.add("boot");requestAnimationFrame(()=>requestAnimationFrame(()=>main.classList.remove("boot")))}   // 刚打开时，滑块和那颗键直接就位，只有灯光在动
+const at=from||{x:7.5,y:6.5},wait=light.go({from:fresh?at:null,rise:fresh,slow:first?1.7:1});
+KEYS.forEach((k,i)=>{caps[i].style.setProperty("--d",wait[i]+"s");caps[i].style.color=col(k)});
+if(fresh){dye();
+if(!calm.matches){name.classList.add("rise");name.getAnimations().forEach(a=>a.cancel());const a=name.animate({maskPosition:["0 0","0 100%"],webkitMaskPosition:["0 0","0 100%"]},{duration:first?1150:640,delay:first?120:40,easing:"cubic-bezier(.3,.5,.4,1)",fill:"both"});a.onfinish=()=>{name.classList.remove("rise");a.cancel()}}}   // 光照到哪里，字就亮到哪里
+from=null;first=false;
+try{history.replaceState(null,"","#"+t.id)}catch(e){}
+try{localStorage.setItem("lattice-last",t.id)}catch(e){}}   // 最前面那句先把颜色发给真键盘，屏幕上的画随后
+$("tb").addEventListener("click",e=>{const p=e.detail?{x:e.clientX,y:e.clientY}:null,v=e.target.closest(".ver");
+if(v){const g=v.dataset.g;if(g!==ver(T[S.cur].g)){from=spot(v);pick(T.findIndex(t=>ver(t.g)===g))}else{S.open.has(g)?S.open.delete(g):S.open.add(g);draw()}return}
+const b=e.target.closest(".tb button");if(!b)return;const was=b.classList.contains("on");from=spot(b);pick(+b.dataset.t);if(!was){const r=b.getBoundingClientRect();ink(b,p||{x:r.left+r.width/2,y:r.bottom})}});
+$("bb").addEventListener("click",()=>{hold();$("bb").setAttribute("aria-expanded",String($("rd").classList.toggle("open")))});
+$("cb").addEventListener("click",()=>{if(lamp.on()){tapped=turns;lamp.save();return}S.caps=!S.caps;draw()});
+$("kb").addEventListener("click",e=>{const d=e.target.closest(".k");if(!d)return;const k=R[+d.dataset.r][+d.dataset.i],c=T[S.cur].f(k);light.flash(KEYS.indexOf(k));tell("key",(k.nm||"键")+"："+c,c,k[0]);const b=document.createElement("button");b.textContent="复制";b.addEventListener("click",()=>copy(c));tip.append(b)});
+const copy=async c=>{try{await navigator.clipboard.writeText(c);tell("ok","已复制 "+c,c);return true}catch(err){tell("","请手动复制："+c)}};
+// 只看一种颜色：键盘上只留下这束光，墙也跟着变
+let aim="",lead=0;
+const only=c=>{clearTimeout(lead);if(c===aim)return;aim=c;$("kb").classList.toggle("pick",!!c);caps.forEach((e,i)=>e.classList.toggle("hit",T[S.cur].f(KEYS[i])===c));light.go({sec:.22,only:c})};
+$("sw").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const c=b.dataset.c,touch=e.pointerType!=="mouse"&&e.detail;
+  if(touch){only(c);clearTimeout(lead);lead=setTimeout(only,1500,"")}
+  if(await copy(c)){const p=b.querySelector(".cp");b.classList.add("done");p.textContent="已复制";clearTimeout(b.t);b.t=setTimeout(()=>{b.classList.remove("done");p.textContent="复制"},1600)}});
+$("sw").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const b=e.target.closest(".s");if(b){clearTimeout(lead);lead=setTimeout(only,aim?0:90,b.dataset.c)}});
+$("sw").addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")only("")});
+$("sw").addEventListener("focusin",e=>{if(e.target.matches(":focus-visible"))only(e.target.dataset.c)});
+$("sw").addEventListener("focusout",()=>{const h=matchMedia("(hover:hover)").matches&&document.querySelector(".s:hover");only(h?h.dataset.c:"")});   // 点了另一行，焦点会挪走；鼠标还停在上面就继续只看这一种
+addEventListener("touchstart",()=>{},{passive:true});   // iPhone 上有了它，按下时的样子才会出现
+
+// 界面风格：沉浸、简洁
+const look=k=>{main.dataset.kb=k;$("ab").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));light.look();try{localStorage.setItem("lattice-trial-kb",k)}catch(e){}};
+// 切换时整块舞台一起淡过去：旧画面复制一层盖在上面，淡掉；底下的新画面立刻就位，也立刻点得动
+// 各变各的话，字先变、背景后变，中间有几帧黑字压在暗底上，看不清。不用浏览器自带的 view transition：过渡那一会儿舞台点不动，连点会丢
+let ghost=null;const swap=k=>{const was=main.dataset.kb,st=$("stage"),r=st.getBoundingClientRect();if(k===was)return;ghost?.remove();
+  if(!calm.matches&&r.width){const g=ghost=document.createElement("div"),c=st.cloneNode(true),from=st.querySelectorAll("canvas");g.className="ghost "+main.className;g.dataset.kb=was;g.inert=true;g.setAttribute("aria-hidden","true");
+    g.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;c.querySelector(".rise")?.classList.remove("rise");c.querySelectorAll("canvas").forEach((e,i)=>from[i].width&&from[i].height&&e.getContext("2d").drawImage(from[i],0,0));
+    g.append(c);document.body.append(g);g.animate([{opacity:1},{opacity:0}],{duration:260,easing:"ease",fill:"forwards"}).onfinish=()=>g.remove()}
+  main.classList.add("still");look(k);requestAnimationFrame(()=>requestAnimationFrame(()=>main.classList.remove("still")))};
+$("ab").addEventListener("click",e=>{const b=e.target.closest("button");if(b)swap(b.dataset.k)});
+{let k="a";try{k=localStorage.getItem("lattice-trial-kb")||k}catch(e){}look(k==="b"?"b":"a")}
+// 舞台的大小变了就重排、重算。页面要是藏着打开的（没有尺寸），等它露面时再日出
+let width=0;new ResizeObserver(([e])=>{if(first)return;const w=e.contentRect.width;if(w!==width){width=w;phrase(T[S.cur].d);fit();seats();relist();marks()}
+  if(light.survey()){trim();light.go(dawn?{sec:0,only:aim}:{from:{x:7.5,y:6.5},rise:true,slow:1.7,dark:true});dawn=true;dye()}}).observe($("scene"));
+new ResizeObserver(()=>{if(!first)light.survey()}).observe($("stage"));   // 顶部暗门开合时，键盘留在顶上的位置要跟着重算
+addEventListener("resize",()=>{if(!first&&light.survey()){trim();light.go({sec:0,only:aim})}});
+
+// 换到第 i 套；提示行说的是上一套的颜色，一起清掉
+let ready=false;tell("off",tip.textContent);clearTimeout(brief);brief=0;says="";ready=true;
+const TIP=tip.textContent,at=id=>T.findIndex(t=>t.id===id);
+function pick(i){const other=i!==S.cur;S.cur=i;if(other)home();lamp.wake();draw();turns++;if(work)light.free();else if(lamp.on())light.link(true)}
+
+// 大写锁定跟着真键盘走：只在真键盘的状态变了时更新，平时按钮照样可以单独模拟
+const lag=/Linux/.test(navigator.platform);   // Linux 上关大写时，按下和松开报的都还是旧状态，要自己推一步
+let real=null,held=null;
+function syncCaps(e){
+  if(!e.getModifierState)return;
+  let on=e.getModifierState("CapsLock");
+  if(lag&&e.key==="CapsLock"){if(e.type==="keydown")held=on===real?on:null;else if(on===held)on=!on}
+  if(on===real)return;
+  const first=real===null;real=on;
+  if(on!==S.caps&&(on||!first)){S.caps=on;draw()}
+}
+for(const t of["keydown","keyup","pointermove"])addEventListener(t,syncCaps);
+
+// 点亮真键盘：只在电脑的 Chrome、Edge 里单独打开这个文件时可用，别处不显示按钮
+// 点亮：数据格式照 Wooting 官方的 wooting-rgb-sdk（MPL-2.0），只发临时颜色，不改键盘里保存的设置
+// 存入：官方没有公开，照 keyglow（MIT）和 eng1n88r/wooting 从 Wootility 解出的格式，只写当前配置的灯光
+const lamp=(()=>{
+  const lt=document.getElementById("lt"),hid=navigator.hid,pol=document.featurePolicy;
+  if(!hid||(pol&&!pol.allowsFeature("hid")))return{send(){},save(){},wake(){},on:()=>false};
+  lt.hidden=false;lt.closest(".head").classList.add("lit");
+  const PAGE=0xFF55,INIT=33,RESET=32,FRAME=5,find=l=>l.find(d=>d.vendorId===0x31E3&&d.collections.some(c=>c.usagePage===PAGE));
+  // 官方矩阵每排 21 列，60% 键盘从第 1 排开始；这里是每个键在哪一列，空出来的列跟左边的键同色
+  const COLS=[[0,1,2,3,4,5,6,7,8,9,10,11,12,13],[0,1,2,3,4,5,6,7,8,9,10,11,12,13],[0,1,2,3,4,5,6,7,8,9,10,11,13],[0,2,3,4,5,6,7,8,9,10,11,13],[0,1,2,6,10,11,12,13]];
+  // 只有空格例外：它有 5 盏灯，左边两盏在第 3–5 列里，所以第 3 列起就是空格的颜色，不跟左 Alt
+  const from=(ri,i)=>ri===4&&i===3?3:COLS[ri][i];
+  let dev=null,size=510,want=null,sent="",busy=false;
+  const show=(on,t,s=on?"lit":"off")=>{lt.textContent="点亮键盘："+(on?"开":"关");lt.setAttribute("aria-pressed",String(on));lt.classList.toggle("on",on);if(t)tell(s,t)};
+  const order=(d,id)=>d.sendFeatureReport(1,new Uint8Array([0xD1,0xDA,id,0,0,0,0]));
+  const answer=(d,id)=>new Promise((ok,no)=>{const end=()=>{clearTimeout(t);d.removeEventListener("inputreport",end);ok()},t=setTimeout(end,600);d.addEventListener("inputreport",end);order(d,id).catch(e=>{end();no(e)})});
+  const paint=(of,put)=>R.forEach((row,ri)=>row.forEach((k,i)=>{const [r,g,u]=H(of(k)),x=(r>>3)<<11|(g>>2)<<5|u>>3,to=i+1<row.length?from(ri,i+1):14;for(let c=from(ri,i);c<to;c++)put(ri+1,c,x)}));
+  const frame=()=>{const b=new Uint8Array(size);b.set([0xD1,0xDA,11]);paint(col,(r,c,x)=>{const o=3+(r*21+c)*2;b[o]=x&255;b[o+1]=x>>8});return b};
+  const lost=(t,e)=>{dev=null;sent="";show(false,t+(e?"："+e.message:""),"bad");draw()};
+  async function send(){   // 换得再快也只发最新的一套
+    if(!dev||rest)return;want=frame();if(busy)return;busy=true;
+    try{while(want&&dev){const b=want,k=String(b);want=null;if(k!==sent){if(fresh){fresh=false;await answer(dev,INIT)}if(!dev)break;await dev.sendReport(FRAME,b);sent=k}}}catch(e){lost("键盘没有收到颜色",e)}
+    busy=false}
+  async function on(){
+    let d;try{d=find(await hid.getDevices())||find(await hid.requestDevice({filters:[{vendorId:0x31E3,usagePage:PAGE}]}));
+      if(!d){tell("off","没有选键盘。如果列表是空的，先在 Wootility 里更新键盘固件。");return}
+      if(!d.opened)await d.open();
+      const out=d.collections.flatMap(c=>c.outputReports||[]).find(r=>r.reportId===FRAME);
+      if(out)size=Math.max(255,out.items.reduce((s,i)=>s+i.reportSize*i.reportCount,0)/8);
+      await answer(d,INIT);dev=d;sent="";rest=fresh=false;seen="";S.caps=!!real;show(true,"键盘已点亮，换方案会跟着变");draw();greet().then(()=>{quiet=0;look(true)})}   // 从这里起，大写状态只认真键盘
+    catch(e){lost("没有连上键盘",e)}}
+  async function off(){const d=dev;dev=null;want=null;try{await answer(d,RESET);await d.close();show(false,"已交还，键盘恢复原来的灯光");draw()}catch(e){lost("没有交还成功，重新插一下键盘",e)}}
+
+  // 接管着的时候，页面的颜色会一直盖在键盘自己的灯光上，切换板载配置也看不出来
+  // 所以存好以后、或发现键盘切了配置，就先把灯还给键盘；再点任何一套配色时重新接管
+  let rest=false,fresh=false,picks=0,seen="";
+  const wake=()=>{picks++;if(rest){rest=false;fresh=true;sent=""}};
+  const yieldLight=async()=>{if(rest||!dev)return;rest=true;want=null;await answer(dev,RESET)};
+  setInterval(async()=>{   // 每秒看一眼键盘正在用哪个配置
+    if(!dev||busy||lt.disabled)return;let a;try{a=await ask(11)}catch(e){}
+    if(!a||!a.length||!dev||busy||lt.disabled)return;const k=a.join();if(!seen){seen=k;return}if(k===seen)return;
+    seen=k;busy=true;let n="";try{await yieldLight();n=(await active()).n}catch(e){}busy=false;
+    if(dev&&rest)say("turn",n?"键盘切到了"+n+"。点一套配色接着试，存入会存进"+n:"键盘换了配置，点一套配色接着试",...n&&backups()[a[0]]?[BACK]:[]);
+    send()},1000);
+
+  // 存入键盘：先读出当前配置的灯光并备份，看得懂才写；写完再读回来核对。键程、快速触发、键位和别的配置都不碰
+  const hex=b=>b?[...b].map(v=>v.toString(16).padStart(2,"0")).join(""):"无",unhex=h=>Uint8Array.from(h.match(/../g)||[],v=>parseInt(v,16));
+  // 发一条读取或保存指令，等键盘用同一个编号回答；没回答、不支持都算 null
+  const ask=(id,slot=0,ms=900)=>new Promise((ok,no)=>{const d=dev;if(!d)return no(Error("键盘断开了"));
+    const end=v=>{clearTimeout(t);d.removeEventListener("inputreport",get);ok(v)},t=setTimeout(end,ms,null);
+    const get=e=>{const b=new Uint8Array(e.data.buffer,e.data.byteOffset,e.data.byteLength);if(b[0]!==0xD1||b[1]!==0xDA||b[2]!==id)return;const n=b[4]|b[5]<<8;end(b[3]===0x88&&6+n<=b.length?b.slice(6,6+n):null)};
+    d.addEventListener("inputreport",get);d.sendFeatureReport(1,new Uint8Array([0xD1,0xDA,id,slot,0,0,0])).catch(e=>{no(e);end(null)})});
+  // 键盘存设置用的是 protobuf，这里只实现用得到的两种字段
+  const num=(b,p)=>{let v=0,m=1,x;do{if(p.i>=b.length)throw Error("数据不完整");x=b[p.i++];v+=(x&127)*m;m*=128}while(x&128);return v};
+  const put=(o,v)=>{while(v>127){o.push(v%128|128);v=Math.floor(v/128)}o.push(v)};
+  const parse=b=>{const p={i:0},l=[];while(p.i<b.length){const k=num(b,p),f=k>>>3;if((k&7)===0)l.push({f,v:num(b,p)});else if((k&7)===2){const n=num(b,p);if(p.i+n>b.length)throw Error("数据不完整");l.push({f,b:b.slice(p.i,p.i+=n)})}else throw Error("有不认识的字段")}return l};
+  const pack=l=>{const o=[];for(const x of l)if(x.b){put(o,x.f<<3|2);put(o,x.b.length);o.push(...x.b)}else{put(o,x.f<<3);put(o,x.v)}return Uint8Array.from(o)};
+  const nums=b=>{const p={i:0},l=[];while(p.i<b.length)l.push(num(b,p));return l};
+  const rows=b=>parse(b).map(r=>{const l=r.f===1&&r.b?parse(r.b):[];if(l.length!==1||l[0].f!==1||!l[0].b)throw Error("颜色表的格式和预想的不一样");return nums(l[0].b)});
+  const unrows=l=>pack(l.map(r=>{const o=[];r.forEach(v=>put(o,v));return{f:1,b:pack([{f:1,b:o}])}}));
+  const read=async s=>({top:await ask(35,s),bottom:await ask(36,s),core:await ask(50,s)});
+  const write=async(id,b)=>{const L=[32,62,254,510,1022,2046],n=L.findIndex(v=>6+b.length<=v),d=new Uint8Array(L[n]);d.set([0xD1,0xDA,id,0,b.length&255,b.length>>8]);d.set(b,6);await dev.sendReport(n+1,d)};
+  // 比较两份灯光；“没有动态效果”有写空字段和不写两种写法，算一样
+  const same=v=>v.top&&v.bottom&&v.core?hex(v.top)+hex(v.bottom)+hex(pack(parse(v.core).filter(x=>!(x.f===4&&x.b&&!x.b.length)))):"";
+  // 先改键盘正在用的那份，再让它存进配置，跟 Wootility 的 Save to Keyboard 一样；读回来一致才算成功
+  const store=async(s,v)=>{wrote=String(s);await write(22,v.core);await write(14,v.top);await write(15,v.bottom);
+    if(!await ask(8,s,3000))throw Error("键盘没有确认保存");
+    const r=await read(s);note("读回",r);if(same(r)!==same(v))throw Error("读回来的和写进去的不一样")};
+  // 别的设置只读不写，存之前和之后各看一遍，确认没被带着改动
+  const around=async s=>{const o={};for(const c of[39,48,49,52,54])o["设置"+c]=hex(await ask(c,s,300));
+    for(let i=0;i<4;i++)if(i!==s){const m=await ask(55,i,300);if(!m||!m.length)break;o["配置"+i]=[hex(m),...Object.values(await read(i)).map(hex)].join(" ")}return o};
+  const active=async()=>{const a=await ask(11);if(!a||!a.length)throw Error("读不到键盘正在用哪个配置");if(a[1])throw Error("键盘现在用的不是板载配置，先切到 Rapid 或 CS2");
+    const m=await ask(55,a[0]);let n="";try{n=new TextDecoder().decode(parse(m).find(x=>x.f===1).b)}catch(e){}seen=a.join();return{s:a[0],n:"「"+(n||"第 "+(a[0]+1)+" 个配置")+"」"}};
+  const KEY="lattice-backup",backups=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}},keep=o=>localStorage.setItem(KEY,JSON.stringify(o));
+  let log=[];const note=(t,v)=>log.push(t+"："+(typeof v==="string"?v:v.core!==undefined||v.top!==undefined?["top","bottom","core"].map(k=>k+"="+hex(v[k])).join(" "):JSON.stringify(v)));
+  const say=(s,t,...bs)=>{tell(s,t);for(const[n,f]of bs){const b=document.createElement("button");b.textContent=n;b.addEventListener("click",f);tip.append(b)}};
+  const LOG=["复制记录",async e=>{const b=e.currentTarget,t=log.join("\n");try{await navigator.clipboard.writeText(t);b.textContent="已复制"}catch(x){prompt("全选后复制：",t)}}],BACK=["恢复原来的灯光",()=>undo()];
+  async function greet(){   // 点亮以后说一声会存到哪个配置；读不到就不说
+    const t=tip.textContent;let a;try{a=await active()}catch(e){}
+    if(a&&dev&&tip.textContent===t)say("lit",t+"；存入会存进"+a.n,...backups()[a.s]?[BACK]:[])}
+  let wrote=false;
+  async function hold(f,what){   // 存和恢复的时候，别的指令都先等一等
+    if(!dev||lt.disabled)return;const cb=document.getElementById("cb");lt.disabled=cb.disabled=true;while(busy)await new Promise(r=>setTimeout(r,10));busy=true;wrote=false;
+    try{await f()}catch(e){note("出错",e.message);if(wrote!==false&&kept[wrote]){epoch++;keepIn({...kept,[wrote]:{...kept[wrote],id:""}})}if(dev)say("fail",what+"："+e.message+"。",...wrote&&backups()[wrote]?[BACK]:[],LOG)}
+    busy=false;lt.disabled=cb.disabled=false;sent="";send()}
+  const save=()=>{const t=T[S.cur],p0=picks;return hold(async()=>{log=["Lattice 存入键盘 "+new Date().toLocaleString("zh-CN"),dev.productName+" 产品号 "+dev.productId.toString(16)+" · "+navigator.userAgent];say("save","正在存…");
+    if((dev.productId&0xFFF0)!==0x1340)throw Error("这把键盘不是 60HE v2，没有写入");
+    const a=await active(),old=await read(a.s);note("配置",a.s+" "+a.n);note("方案",t.id);note("原来",old);
+    if(!old.top||!old.bottom||!old.core)throw Error("读不到现在的灯光，没有写入");
+    const grid=[...rows(old.top),...rows(old.bottom)],core=parse(old.core),base=core.find(x=>x.f===1&&x.b);
+    // 原样拆开再装回去，要跟读到的一个字节不差，才说明格式没有理解错
+    if(grid.length!==6||grid.some(r=>r.length!==21)||hex(unrows(grid.slice(0,3)))!==hex(old.top)||hex(unrows(grid.slice(3)))!==hex(old.bottom)||!base||!parse(base.b).some(x=>x.f===1)||hex(pack(core))!==hex(old.core))throw Error("键盘里的格式和预想的不一样，没有写入");
+    const fx=core.some(x=>x.f===4&&x.b&&x.b.length);paint(t.f,(r,c,x)=>{grid[r][c]=x});   // 亮度和大写灯的颜色照旧；只有动态效果会盖住静态颜色，要去掉
+    const now={top:unrows(grid.slice(0,3)),bottom:unrows(grid.slice(3)),core:fx?pack(core.map(x=>x.f===4?{f:4,b:[]}:x)):old.core},b=backups();
+    if(!b[a.s]||b[a.s].last!==same(old))b[a.s]={top:hex(old.top),bottom:hex(old.bottom),core:hex(old.core)};   // 上次就是从这里存的，才沿用更早的那份备份
+    b[a.s].last=same(now);
+    try{keep(b)}catch(e){throw Error("浏览器不让这一页留备份，没有写入")}
+    const w0=await around(a.s);note("写入",now);await store(a.s,now);
+    const w1=await around(a.s),bad=Object.keys({...w0,...w1}).filter(k=>w0[k]!==w1[k]);note("其他设置",bad.length?"有变化 "+JSON.stringify(bad.map(k=>[k,w0[k],w1[k]])):"都没变 "+Object.keys(w0).map(k=>k+(w0[k]==="无"?"(读不到)":"")).join(" "));
+    if(picks===p0)await yieldLight();   // 存的时候又点了别的配色，就继续亮着新的那套
+    epoch++;keepIn({...kept,[a.s]:{id:t.id,n:plain(a.n)}});   // 读回来核对过了，记下这个配置里存的是它
+    if(bad.length)return say("warn","颜色存好了，但另有设置变了，先别再存。",LOG,BACK);
+    say("saved","「"+t.n+"」已存进"+a.n+(fx?"，原来的动态效果已关掉":""),BACK)},"没有存成")};
+  const restore=async()=>{let n="";await hold(async()=>{say("undo","正在恢复…");const p0=picks,a=await active(),b=backups(),o=b[a.s];note("恢复",a.s+" "+a.n);if(!o)throw Error("这个配置没有备份");
+    await store(a.s,{top:unhex(o.top),bottom:unhex(o.bottom),core:unhex(o.core)});delete b[a.s];try{keep(b)}catch(e){}epoch++;keepIn({...kept,[a.s]:{id:which(unhex(o.top),unhex(o.bottom),unhex(o.core)),n:plain(a.n)}});if(picks===p0)await yieldLight();n=a.n},"没有恢复成");
+    if(n&&dev){say("back","已恢复"+n+"原来的灯光")}};
+
+  // ---- 核对板载：各个配置里现在存着哪一套。只读，上面的点亮、存入、备份、恢复都没动 ----
+  // 键盘有两份灯光：Wootility 里的改动先进临时内存，点了 Save to Keyboard 才进板载；而读取只给板载那份。所以没点保存的改动，这里读不到
+  const plain=n=>n.replace(/^「|」$/g,""),x16=h=>{const[r,g,u]=H(h);return(r>>3)<<11|(g>>2)<<5|u>>3},nap=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now(),v2=d=>(d.productId&0xFFF0)===0x1340;
+  // 把读到的颜色跟每套方案逐键比，61 个键全对上才算；有动态效果盖着，看到的就不是它，不算
+  const which=(top,low,core)=>{try{const g=[...rows(top),...rows(low)];if(core&&parse(core).some(x=>x.f===4&&x.b&&x.b.length))return"";return T.find(t=>R.every((row,ri)=>row.every((k,i)=>g[ri+1][COLS[ri][i]]===x16(t.f(k)))))?.id||""}catch(e){return""}};
+  let epoch=0,asking=0,quiet=0,since=0,heard=false,need=true,fails=0,next=0,wide=0,tries=0,pace=300,ears=-1e4,job=null,gate=null;   // epoch：存过、恢复过几次；读到一半遇上了，那一半作废。ears：上次因为听见保存去核对是什么时候
+  // 别的程序跟键盘说话，键盘的回答这边也听得见：8、72 是 Wootility 刚存好，等它忙完就来核对；别的读写就先别插嘴
+  // 让也有个限度：它要是一直说个不停，让满 5 秒就照样读，不能因为礼让就一直不核对、还不吭声
+  const wait=ms=>{const n=now();if(n>=quiet)since=n;quiet=n+ms},hush=()=>{const n=now();return n<quiet&&n-since<5e3};
+  const TALK=new Set([1,3,35,36,39,40,41,48,49,50,51,52,54,55,57,59,61,62,81,82,83]);
+  const hear=e=>{const b=new Uint8Array(e.data.buffer,e.data.byteOffset,3),id=b[2];if(b[0]!==0xD1||b[1]!==0xDA||lt.disabled)return;if(id===8||id===53||id===72){heard=true;wait(900)}else if(id!==asking&&TALK.has(id))wait(1200)};
+  // 问一句：回答的内容；0 是键盘说没有；null 是没回答
+  const peek=(d,id,s,ms)=>new Promise(ok=>{const end=v=>{clearTimeout(t);d.removeEventListener("inputreport",got);asking=0;ok(v)},t=setTimeout(end,ms,null);
+    const got=e=>{const b=new Uint8Array(e.data.buffer,e.data.byteOffset,e.data.byteLength);if(b[0]!==0xD1||b[1]!==0xDA||b[2]!==id)return;const n=b[4]|b[5]<<8;end(b[3]!==0x88?0:6+n<=b.length?b.slice(6,6+n):null)};
+    asking=id;d.addEventListener("inputreport",got);d.sendFeatureReport(1,new Uint8Array([0xD1,0xDA,id,s,0,0,0])).catch(()=>end(null))});
+  // 一条一条读：先等别的事做完，读完一条就让路（换了配色先发颜色；要存、要交还就不读了）；没回答就再问一次，第二次多等一会儿。等多久（pace）跟着键盘实际回答的快慢走，慢的键盘也能一遍读顺
+  const get=async(d,id,s,e0)=>{let t0;for(let n=0;n<2;n++){for(let i=0;busy||hush();i++){if(lt.disabled)throw 0;if(i>600)return null;await nap(10)}
+      if(lt.disabled||epoch!==e0||!d.opened||dev&&dev!==d)throw 0;t0??=now();busy=true;let v;try{v=await peek(d,id,s,n?900:pace)}finally{busy=false;send()}if(v!==null){pace=Math.max(300,Math.min(900,2*(now()-t0)));return v}}return null};
+  // 一个配置：{id,n}；0 是没有这个配置；null 是没读到
+  const probe=async(d,s,e0,named)=>{let n=kept[s]?.n;if(named||!n){const m=await get(d,55,s,e0);if(m===null)return null;if(!m||!m.length)return 0;n="";try{n=new TextDecoder().decode(parse(m).find(x=>x.f===1).b)}catch(e){}n=n||"第 "+(s+1)+" 个配置"}
+    const top=await get(d,35,s,e0);if(!top)return null;const low=await get(d,36,s,e0);if(!low)return null;const core=await get(d,50,s,e0);return core===null?null:{id:which(top,low,core),n}};
+  // 核对一遍。all：四个配置都看；不然只看键盘正在用的那个。跟记录不一样时再读一遍，两遍一样才改，免得听串了别人的回答
+  const scan=async(d,all)=>{const e0=epoch,a=dev&&seen?+seen.split(",")[0]:-1,set=o=>{if(JSON.stringify(o)!==JSON.stringify(kept))keepIn(o)};
+    if(!d.eared){d.eared=true;d.addEventListener("inputreport",hear)}
+    for(const s of all?[0,1,2,3].sort((x,y)=>(y===a)-(x===a)):[a]){if(s<0)break;let r=await probe(d,s,e0,all);if(r&&r.id!==(kept[s]?.id||"")){const z=await probe(d,s,e0,false);if(!z||z.id!==r.id)r=null}
+      if(r===null)return false;if(epoch!==e0)throw 0;
+      if(r===0){set(Object.fromEntries(Object.entries(kept).filter(([k])=>+k<s)));if(s>a)break}else set({...kept,[s]:r})}
+    return true};
+  // 没核对到就说一声：连着两次都没读到，灯圈变淡，提示行写明；读到了自己恢复
+  const verdict=ok=>{if(ok){fails=0;wonder(false)}else if(++fails>1)wonder(true);next=now()+(ok?3e3:Math.min(12e3,700*2**(fails-1)))};
+  const look=all=>job||(job=(async()=>{const d=dev;if(!d)return glance();if(!v2(d))return;const h=heard;heard=false;try{const ok=await scan(d,all||need);verdict(ok);if(all||need){need=!ok;if(ok)wide=now()}else if(!ok)need=true}catch(e){need=true;heard=heard||h;next=now()+800}})().finally(()=>{job=null}));
+  const again=()=>job?job.then(()=>look(true)):look(true);   // 正核对到一半又有人要求核对：前面读过的可能已经旧了，等这一遍读完，马上从头再来
+  // 没点亮的时候：浏览器还记得授权，就悄悄打开，读完再关上，灯光不碰；没有授权就读不了，等点亮时再核对
+  const glance=()=>gate||(lt.disabled?null:gate=(async()=>{let d;try{d=find(await hid.getDevices())}catch(e){}if(!d||!v2(d)||dev||lt.disabled)return;
+    for(let i=0;i<2&&!dev&&!lt.disabled;i++){try{if(!d.opened)await d.open();const ok=await scan(d,true);verdict(ok);if(ok)break}catch(e){if(e===0)break;verdict(false)}await nap(400)}
+    if(!dev&&!lt.disabled&&d.opened)try{await d.close()}catch(e){}})().finally(()=>{gate=null}));
+  // 什么时候核对：点亮以后、切回页面时、听见 Wootility 存好了；页面一直开着，每 3 秒看一眼正在用的配置，每 15 秒看全部。页面没露面就不看
+  setInterval(()=>{const n=now();if(!dev||document.hidden||job||lt.disabled||hush())return;if(picks!==tries){tries=picks;next=Math.max(next,n+900);return}const woke=heard&&n-ears>2500;if(woke)ears=n;if(woke||n>=next)look(heard||n-wide>15e3)},400);
+  let last=-1e4;const back=()=>{const n=now();if(document.hidden||n-last<600)return;last=n;need=true;next=0;setTimeout(again,150)};document.addEventListener("visibilitychange",back);addEventListener("focus",back);setTimeout(back,500);
+  // 点“恢复”的那一刻再问一次键盘用的是哪个配置；跟页面写着的不一样就不恢复，等下面那句“键盘切到了…”出来
+  const undo=async()=>{const k=seen;let a;try{a=await ask(11)}catch(e){}if(a&&a.length&&a.join()!==k)return;restore()};
+
+  lt.addEventListener("click",async e=>{if(lt.disabled)return;syncCaps(e);lt.disabled=true;if(job)await job;await(dev?off():on());lt.disabled=false});
+  hid.addEventListener("disconnect",e=>{if(e.device===dev)lost("键盘断开了，插好后再点一次")});
+  addEventListener("pagehide",()=>{if(dev)order(dev,RESET).catch(()=>{})});   // 关掉页面时把灯光还给键盘
+  return{send,save,wake,on:()=>!!dev,check:()=>look(true),undo,back:()=>{const[a,x]=dev&&seen?seen.split(",").map(Number):[-1];return a>=0&&!x&&backups()[a]?a:-1}}})();
+
+// 在电脑上的 Claude 里打开时连不到键盘，这里改成一键下载这一页；下载的文件用 Chrome 或 Edge 打开就有“点亮键盘”
+(()=>{
+  const dl=$("dl"),head=dl.closest(".head");
+  if(!$("lt").hidden||!window.claude?.use||!matchMedia("(hover:hover) and (pointer:fine)").matches)return;
+  dl.hidden=false;head.classList.add("lit");   // 先占好位置，免得后来才冒出来推动版面
+  const ready=claude.use("downloads").catch(()=>null);
+  ready.then(d=>{if(!d){dl.hidden=true;head.classList.remove("lit")}});
+  const file=()=>`<!DOCTYPE html>\n<html lang="zh-CN" data-open="${T[S.cur].id}" data-at="${Date.now()}">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Lattice Horizon · 地平线</title>\n<style id="css">${PAGE_SRC.css}</style>\n</head>\n<body>\n${PAGE_SRC.main}\n<script>${PAGE_SRC.js}<\/script>\n</body>\n</html>\n`;
+  dl.addEventListener("click",async()=>{const d=await ready;if(!d)return;
+    try{await d.save({filename:"Lattice Horizon.html",data:file()});tell("ok","已下载，用 Chrome 或 Edge 打开就能点亮键盘")}
+    catch(e){e?.code==="declined"?tell("",TIP):tell("bad",e?.code==="rate_limited"?"点得太快了，等几秒再试":"没有下载成功，刷新页面再试一次")}});
+})();
+
+// 打开时停在哪一套：链接里带的方案名优先；刚下载的文件第一次打开，停在下载时看的那套；再其次是上次看的那套，都没有就是第一套
+let i0=at(location.hash.slice(1));
+if(i0<0){const o=document.documentElement.dataset;if(o.open)try{if(localStorage.getItem("lattice-file-trial")!==o.at){localStorage.setItem("lattice-file-trial",o.at);i0=at(o.open)}}catch(e){i0=at(o.open)}}
+if(i0<0)try{i0=at(localStorage.getItem("lattice-last"))}catch(e){}
+if(i0>=0)S.cur=i0;
+addEventListener("hashchange",()=>{const i=at(location.hash.slice(1));if(i>=0&&i!==S.cur)pick(i)});
+draw();
+
+// 列表一次只画一个版本；把页面导出成 Markdown 时，仍然给出全部方案
+addEventListener("claude:export",e=>e.detail.setRows("#tb .list",T.map(t=>({版本:t.g,方案:t.n,说明:t.d,颜色:[...new Set(KEYS.map(t.f))].join(" ")}))));
+</script>
+</body>
+</html>
